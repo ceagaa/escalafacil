@@ -117,9 +117,8 @@ export default function ScheduleView({
     <div className="ap-schedule-view grid w-full gap-6">
       <div className="space-y-5">
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="ef-h2">Escala</h2>
-            <Button className="ml-auto" onClick={() => onCreateShift(dayCards[0]?.id)}>
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <Button onClick={() => onCreateShift(dayCards[0]?.id)}>
               <i className="fi fi-rr-plus" /> Criar Turno
             </Button>
           </div>

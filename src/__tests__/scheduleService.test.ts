@@ -385,18 +385,47 @@ describe("scheduleService", () => {
       });
     });
 
-    it("mantém os períodos existentes sem recriar", async () => {
+    it("não recria blocos quando o departamento já tem todos os períodos do tipo", async () => {
+      const existing = defaultBlockSpecs(DEPT_ID, "congresso_regional").map((spec) => ({
+        id: spec.id,
+        day: spec.day,
+        period: spec.period,
+      }));
       mocks.apiGet.mockImplementation((url: string) => {
-        if (url.endsWith("/blocks")) {
-          return Promise.resolve([{ id: "b1", day: "Sexta-feira", period: "Manhã" }]);
-        }
+        if (url.endsWith("/blocks")) return Promise.resolve(existing);
         return Promise.resolve([]);
       });
 
       const result = await fetchDepartmentData(DEPT_ID, [], "congresso_regional");
       expect(mocks.apiPost).not.toHaveBeenCalled();
-      expect(result.schedule).toHaveLength(1);
-      expect(result.schedule[0].id).toBe("b1");
+      expect(result.schedule).toHaveLength(6);
+      expect(result.schedule[0]).toMatchObject({ day: "Sexta-feira", period: "Manhã" });
+    });
+
+    it("cria os dias do evento atual quando o departamento só tem blocos de outro tipo", async () => {
+      const legacy = { id: `blk-${DEPT_ID}-dia-do-evento-manha`, day: "Dia do Evento", period: "Manhã" };
+      const created = defaultBlockSpecs(DEPT_ID, "congresso_regional").map((spec) => ({
+        id: spec.id,
+        day: spec.day,
+        period: spec.period,
+      }));
+      let blocksCalls = 0;
+      mocks.apiGet.mockImplementation((url: string) => {
+        if (url.endsWith("/blocks")) {
+          blocksCalls += 1;
+          return Promise.resolve(blocksCalls === 1 ? [legacy] : [legacy, ...created]);
+        }
+        return Promise.resolve([]);
+      });
+
+      const result = await fetchDepartmentData(DEPT_ID, [], "congresso_regional");
+
+      expect(mocks.apiPost).toHaveBeenCalledTimes(6);
+      const days = result.schedule.map((block) => block.day);
+      expect(days).toContain("Sexta-feira");
+      expect(days).toContain("Sábado");
+      expect(days).toContain("Domingo");
+      expect(days).toContain("Dia do Evento");
     });
   });
 });

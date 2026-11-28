@@ -1,6 +1,5 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { useEvent } from "../context/EventContext";
 import type { DepartmentMembership } from "../types";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -16,7 +15,6 @@ const ROLE_LABEL: Record<string, string> = {
 export default function MeusDepartamentos() {
   const navigate = useNavigate();
   const { departments, activeDepartment, selectDepartment } = useAuth();
-  const { eventoId } = useEvent();
 
   const activeDeptId = activeDepartment?.department?.id || activeDepartment?.id || null;
 
@@ -32,13 +30,6 @@ export default function MeusDepartamentos() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="ef-h1">Meus departamentos</h2>
-        <p className="ef-lead mt-2">
-          Departamentos que você assumiu{eventoId ? " neste evento" : ""}. Clique para abrir o painel.
-        </p>
-      </div>
-
       {myMemberships.length === 0 ? (
         <div className="ef-card p-8 text-center md:p-10">
           <div className="ef-empty-icon mx-auto !bg-[var(--ef-hover)] text-2xl">

@@ -117,14 +117,29 @@ export default function VolunteersView({
           onClick={() => handleTabChange("ativos")}
           className={`ef-tab ${tab === "ativos" ? "is-active" : ""}`}
         >
-          Ativos ({activeVolunteers.length})
+          Ativos
+          <span className="ml-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--ef-hover)] px-1.5 text-[10px] font-bold leading-none text-[var(--ef-muted)]">
+            {activeVolunteers.length}
+          </span>
         </button>
         <button
           type="button"
           onClick={() => handleTabChange("fila")}
           className={`ef-tab ${tab === "fila" ? "is-active" : ""}`}
         >
-          Fila de Aprovação ({pendingVolunteers.length})
+          Fila de Aprovação
+          {pendingVolunteers.length > 0 ? (
+            <span
+              title={`${pendingVolunteers.length} aguardando aprovação`}
+              className="ml-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--ef-accent)] px-1.5 text-[10px] font-bold leading-none text-[var(--ef-accent-ink)] shadow-sm"
+            >
+              {pendingVolunteers.length}
+            </span>
+          ) : (
+            <span className="ml-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--ef-hover)] px-1.5 text-[10px] font-bold leading-none text-[var(--ef-muted)]">
+              0
+            </span>
+          )}
         </button>
       </div>
 

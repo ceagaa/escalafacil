@@ -1,4 +1,6 @@
+import { useMemo } from "react";
 import CityCombobox from "./CityCombobox";
+import SearchCombobox from "./SearchCombobox";
 import type { Cidade, Estado } from "../types";
 
 /** Máscara de circuito: "PB008 B" → "PB-008 B". */
@@ -20,7 +22,6 @@ export function maskIdentificacao(value: string, isAssembleia: boolean): string 
 }
 
 const INPUT_CLASS = "ef-input";
-const SELECT_CLASS = "ef-select";
 const ICON_BUTTON_CLASS =
   "flex h-11 w-11 shrink-0 items-center justify-center rounded-input border border-[var(--ef-border)] bg-[var(--ef-tile)] text-[var(--ef-muted)] transition hover:border-[var(--ef-danger)] hover:bg-[var(--ef-danger-soft)] hover:text-[var(--ef-danger)] disabled:opacity-50";
 
@@ -51,24 +52,27 @@ export function UfCityFields({
   onChangeCidade,
   onValidateCidade,
 }: UfCityFieldsProps) {
+  const estadoOptions = useMemo(
+    () => estados.map((estado) => ({ value: estado.sigla, label: `${estado.nome} (${estado.sigla})` })),
+    [estados]
+  );
+
   return (
     <>
-      <div>
-        <label className="ef-label">Estado (UF)</label>
-        <select
-          value={uf}
-          onChange={(event) => onChangeUf(event.target.value)}
-          disabled={disabled}
-          className={SELECT_CLASS}
-        >
-          <option value="">Selecione o estado</option>
-          {estados.map((estado) => (
-            <option key={estado.id} value={estado.sigla}>
-              {estado.nome} ({estado.sigla})
-            </option>
-          ))}
-        </select>
-      </div>
+      <SearchCombobox
+        label="Estado (UF)"
+        options={estadoOptions}
+        value={uf}
+        onChange={(value) => {
+          if (value !== uf) onChangeUf(value);
+        }}
+        disabled={disabled}
+        placeholder="Digite para buscar..."
+        emptyMessage="Nenhum estado encontrado"
+        invalidMessage="Selecione um estado da lista."
+        remainingLabel={(remaining) => `+${remaining} estados restantes`}
+        clearLabel="Limpar estado"
+      />
 
       <CityCombobox
         cidades={cidades}

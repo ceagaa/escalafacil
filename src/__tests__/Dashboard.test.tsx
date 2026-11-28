@@ -272,7 +272,7 @@ describe("Dashboard", () => {
       renderDashboard();
 
       await waitFor(() => {
-        expect(screen.getByText("Bem-vindo!")).toBeDefined();
+        expect(screen.getByText("Novo Departamento")).toBeDefined();
       });
       expect(mockFetchEventDepartments).not.toHaveBeenCalled();
     });
@@ -302,7 +302,7 @@ describe("Dashboard", () => {
       renderDashboard({ forcePicker: true });
 
       await waitFor(() => {
-        expect(screen.getByText("Departamentos")).toBeDefined();
+        expect(screen.getByText("Meus departamentos")).toBeDefined();
       });
       expect(screen.queryByText("Painel do Coordenador")).toBeNull();
       expect(screen.getByText("Coordenando")).toBeDefined();
@@ -370,11 +370,11 @@ describe("Dashboard", () => {
       },
     };
 
-    it("mostra o nome do departamento como título", () => {
+    it("não repete o título do painel no corpo (título fica só no header)", () => {
       (useAuth as any).mockReturnValue(deptAuth);
       renderDashboard();
-      expect(screen.getByText("Indicadores")).toBeDefined();
-      expect(screen.getByText("Painel do Coordenador")).toBeDefined();
+      expect(screen.queryByText("Painel do Coordenador")).toBeNull();
+      expect(screen.queryByText("Indicadores")).toBeNull();
     });
 
     it("mostra os cards de voluntários e turnos", async () => {

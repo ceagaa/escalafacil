@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import VolunteersView from "../components/VolunteersView";
 
 const baseProps = {
@@ -23,8 +23,24 @@ describe("VolunteersView", () => {
   it("renders the volunteer form and tabs", () => {
     render(<VolunteersView {...baseProps} />);
     expect(screen.getByText("Novo Voluntário")).toBeDefined();
-    expect(screen.getByText(/Ativos \(0\)/)).toBeDefined();
-    expect(screen.getByText(/Fila de Aprovação \(0\)/)).toBeDefined();
+    expect(screen.getByRole("button", { name: /Ativos/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /Fila de Aprovação/ })).toBeDefined();
+  });
+
+  it("mostra um badge com o número de voluntários pendentes", () => {
+    render(
+      <VolunteersView
+        {...baseProps}
+        volunteers={[
+          { id: "v-1", name: "Ana", congregation: "", phone: "", active: false, availability: "[]" },
+          { id: "v-2", name: "Bruno", congregation: "", phone: "", active: false, availability: "[]" },
+        ]}
+      />
+    );
+
+    const filaTab = screen.getByRole("button", { name: /Fila de Aprovação/ });
+    expect(within(filaTab).getByText("2")).toBeDefined();
+    expect(within(filaTab).getByTitle("2 aguardando aprovação")).toBeDefined();
   });
 
   it("shows active volunteers in the Ativos tab", () => {
@@ -54,7 +70,7 @@ describe("VolunteersView", () => {
         ]}
       />
     );
-    fireEvent.click(screen.getByText(/Fila de Aprovação \(1\)/));
+    fireEvent.click(screen.getByRole("button", { name: /Fila de Aprovação/ }));
     await waitFor(() => {
       expect(screen.getByText("João")).toBeDefined();
       expect(screen.getByText("Sexta · Manhã")).toBeDefined();
@@ -109,7 +125,7 @@ describe("VolunteersView", () => {
         ]}
       />
     );
-    fireEvent.click(screen.getByText(/Fila de Aprovação \(1\)/));
+    fireEvent.click(screen.getByRole("button", { name: /Fila de Aprovação/ }));
     await waitFor(() => {
       expect(screen.getByText("Recusar")).toBeDefined();
     });
@@ -119,7 +135,7 @@ describe("VolunteersView", () => {
 
   it("shows empty state when there are no pending volunteers", async () => {
     render(<VolunteersView {...baseProps} />);
-    fireEvent.click(screen.getByText(/Fila de Aprovação \(0\)/));
+    fireEvent.click(screen.getByRole("button", { name: /Fila de Aprovação/ }));
     await waitFor(() => {
       expect(screen.getByText("Nenhum cadastro aguardando aprovação")).toBeDefined();
     });

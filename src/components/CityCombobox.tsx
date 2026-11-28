@@ -1,12 +1,6 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useMemo } from "react";
+import SearchCombobox from "./SearchCombobox";
 import type { Cidade } from "../types";
-
-function normalize(text: unknown): string {
-  return String(text || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
 
 interface CityComboboxProps {
   cidades: Cidade[];
@@ -17,6 +11,10 @@ interface CityComboboxProps {
   loading?: boolean;
 }
 
+/**
+ * Combobox de cidade (IBGE): digite para filtrar ou escolha na lista.
+ * Mantém a API histórica usada pelos formulários de evento.
+ */
 export default function CityCombobox({
   cidades,
   value,
@@ -25,218 +23,26 @@ export default function CityCombobox({
   disabled,
   loading,
 }: CityComboboxProps) {
-  const [inputValue, setInputValue] = useState(value || "");
-  const [isOpen, setIsOpen] = useState(false);
-  const [highlightIndex, setHighlightIndex] = useState(-1);
-  const [touched, setTouched] = useState(false);
-  const [valid, setValid] = useState(true);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const filtered = inputValue.trim()
-    ? cidades.filter((c) => normalize(c.nome).includes(normalize(inputValue)))
-    : cidades;
-
-  const maxVisible = 8;
-  const visibleItems = filtered.slice(0, maxVisible);
-
-  useEffect(() => {
-    setInputValue(value || "");
-    setValid(true);
-  }, [value]);
-
-  useEffect(() => {
-    setHighlightIndex(-1);
-  }, [inputValue]);
-
-  const validateAndClose = useCallback(
-    (val: string) => {
-      const match = cidades.find(
-        (c) => normalize(c.nome) === normalize(val)
-      );
-      if (match) {
-        onChange(match.nome);
-        setValid(true);
-        onValidate?.(true);
-      } else if (val.trim()) {
-        setValid(false);
-        onValidate?.(false);
-      }
-      setIsOpen(false);
-    },
-    [cidades, onChange, onValidate]
+  const options = useMemo(
+    () => cidades.map((cidade) => ({ value: cidade.nome, label: cidade.nome })),
+    [cidades]
   );
 
-  function handleBlur() {
-    setTimeout(() => {
-      setIsOpen(false);
-      setTouched(true);
-      validateAndClose(inputValue);
-    }, 150);
-  }
-
-  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!isOpen) {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        setIsOpen(true);
-        setHighlightIndex(0);
-      }
-      return;
-    }
-
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setHighlightIndex((prev) =>
-        prev < visibleItems.length - 1 ? prev + 1 : 0
-      );
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setHighlightIndex((prev) =>
-        prev > 0 ? prev - 1 : visibleItems.length - 1
-      );
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (highlightIndex >= 0 && highlightIndex < visibleItems.length) {
-        const selected = visibleItems[highlightIndex];
-        setInputValue(selected.nome);
-        onChange(selected.nome);
-        setValid(true);
-        onValidate?.(true);
-        setIsOpen(false);
-        inputRef.current?.blur();
-      }
-    } else if (e.key === "Escape") {
-      setIsOpen(false);
-      inputRef.current?.blur();
-    }
-  }
-
-  function handleSelect(cidade: Cidade) {
-    setInputValue(cidade.nome);
-    onChange(cidade.nome);
-    setValid(true);
-    onValidate?.(true);
-    setIsOpen(false);
-    setTouched(true);
-  }
-
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const val = e.target.value;
-    setInputValue(val);
-    setIsOpen(true);
-    if (val.trim()) {
-      const match = cidades.find(
-        (c) => normalize(c.nome) === normalize(val)
-      );
-      if (match) {
-        setValid(true);
-        onValidate?.(true);
-      } else {
-        setValid(false);
-        onValidate?.(false);
-      }
-    } else {
-      setValid(false);
-      onValidate?.(false);
-    }
-  }
-
-  const showInvalid = touched && inputValue.trim() && !valid;
-
   return (
-    <div ref={containerRef} className="relative">
-      <label className="ef-label">
-        Cidade
-      </label>
-      <div className="relative mt-1">
-        <input
-          ref={inputRef}
-          type="text"
-          value={inputValue}
-          onChange={handleChange}
-          onFocus={() => {
-            if (!disabled) setIsOpen(true);
-          }}
-          onBlur={handleBlur}
-          onKeyDown={handleKeyDown}
-          disabled={disabled}
-          placeholder={
-            disabled
-              ? "Selecione a UF primeiro"
-              : loading
-                ? "Carregando cidades..."
-                : "Digite para buscar..."
-          }
-          autoComplete="off"
-          className={`ef-input pr-10 ${
-            showInvalid ? "!border-[var(--ef-danger)]" : ""
-          } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
-        />
-        {loading && (
-          <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--ef-border)] border-t-[var(--ef-accent)]" />
-          </div>
-        )}
-        {!loading && !disabled && inputValue && (
-          <button
-            type="button"
-            onClick={() => {
-              setInputValue("");
-              onChange("");
-              setValid(false);
-              onValidate?.(false);
-              inputRef.current?.focus();
-            }}
-            aria-label="Limpar busca"
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ef-faint)] transition hover:text-[var(--ef-text-2)]"
-          >
-            <i className="fi fi-rr-cross-small text-base" aria-hidden="true" />
-          </button>
-        )}
-      </div>
-
-      {isOpen && !disabled && !loading && visibleItems.length > 0 && (
-        <ul
-          ref={listRef}
-          className="ef-menu absolute z-50 mt-1 max-h-60 w-full overflow-auto !p-1"
-        >
-          {visibleItems.map((cid, index) => (
-            <li key={cid.id}>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleSelect(cid)}
-                className={`flex w-full items-center rounded-[10px] px-4 py-3 text-left text-base transition ${
-                  index === highlightIndex
-                    ? "bg-[var(--ef-accent-soft)] text-[var(--ef-text)]"
-                    : "text-[var(--ef-text-2)] hover:bg-[var(--ef-hover)]"
-                }`}
-              >
-                {cid.nome}
-              </button>
-            </li>
-          ))}
-          {filtered.length > maxVisible && (
-            <li className="px-4 py-2 text-center text-xs text-[var(--ef-faint)]">
-              +{filtered.length - maxVisible} cidades restantes
-            </li>
-          )}
-        </ul>
-      )}
-
-      {isOpen && !disabled && !loading && inputValue.trim() && filtered.length === 0 && (
-        <div className="ef-menu absolute z-50 mt-1 w-full p-4 text-center">
-          <p className="text-sm text-[var(--ef-muted)]">Nenhuma cidade encontrada</p>
-        </div>
-      )}
-
-      {showInvalid && (
-        <p className="mt-1.5 text-xs text-[var(--ef-danger)]">
-          Por favor, selecione uma cidade válida da lista.
-        </p>
-      )}
-    </div>
+    <SearchCombobox
+      label="Cidade"
+      options={options}
+      value={value}
+      onChange={onChange}
+      onValidate={onValidate}
+      disabled={disabled}
+      loading={loading}
+      disabledPlaceholder="Selecione a UF primeiro"
+      loadingPlaceholder="Carregando cidades..."
+      emptyMessage="Nenhuma cidade encontrada"
+      invalidMessage="Por favor, selecione uma cidade válida da lista."
+      remainingLabel={(remaining) => `+${remaining} cidades restantes`}
+      clearLabel="Limpar busca"
+    />
   );
 }

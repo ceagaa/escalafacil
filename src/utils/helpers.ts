@@ -29,11 +29,11 @@ export const dayTheme: Record<string, DayThemeEntry> = {
   "Sexta-feira": { key: "sexta", color: "#D65A00", soft: "rgba(214, 90, 0, 0.10)", border: "rgba(214, 90, 0, 0.18)" },
   Sábado: { key: "sabado", color: "#345C3F", soft: "rgba(52, 92, 63, 0.10)", border: "rgba(52, 92, 63, 0.18)" },
   Domingo: { key: "domingo", color: "#0A5883", soft: "rgba(10, 88, 131, 0.10)", border: "rgba(10, 88, 131, 0.18)" },
-  "Dia do Evento": { key: "evento", color: "#6D28D9", soft: "rgba(109, 40, 217, 0.10)", border: "rgba(109, 40, 217, 0.18)" },
-  segunda: { key: "segunda", color: "#6D28D9", soft: "rgba(109, 40, 217, 0.10)", border: "rgba(109, 40, 217, 0.18)" },
-  terça: { key: "terca", color: "#6D28D9", soft: "rgba(109, 40, 217, 0.10)", border: "rgba(109, 40, 217, 0.18)" },
-  quarta: { key: "quarta", color: "#6D28D9", soft: "rgba(109, 40, 217, 0.10)", border: "rgba(109, 40, 217, 0.18)" },
-  quinta: { key: "quinta", color: "#6D28D9", soft: "rgba(109, 40, 217, 0.10)", border: "rgba(109, 40, 217, 0.18)" },
+  "Dia do Evento": { key: "evento", color: "var(--ef-accent-strong)", soft: "var(--ef-accent-soft)", border: "rgba(164, 61, 59, 0.35)" },
+  segunda: { key: "segunda", color: "var(--ef-accent-strong)", soft: "var(--ef-accent-soft)", border: "rgba(164, 61, 59, 0.35)" },
+  terça: { key: "terca", color: "var(--ef-accent-strong)", soft: "var(--ef-accent-soft)", border: "rgba(164, 61, 59, 0.35)" },
+  quarta: { key: "quarta", color: "var(--ef-accent-strong)", soft: "var(--ef-accent-soft)", border: "rgba(164, 61, 59, 0.35)" },
+  quinta: { key: "quinta", color: "var(--ef-accent-strong)", soft: "var(--ef-accent-soft)", border: "rgba(164, 61, 59, 0.35)" },
   sexta: { key: "sexta2", color: "#D65A00", soft: "rgba(214, 90, 0, 0.10)", border: "rgba(214, 90, 0, 0.18)" },
   sábado: { key: "sabado2", color: "#345C3F", soft: "rgba(52, 92, 63, 0.10)", border: "rgba(52, 92, 63, 0.18)" },
   domingo: { key: "domingo2", color: "#0A5883", soft: "rgba(10, 88, 131, 0.10)", border: "rgba(10, 88, 131, 0.18)" },
@@ -150,27 +150,43 @@ export function isValidSchedule(schedule: unknown): boolean {
   return totalShifts >= 16;
 }
 
-export function sortScheduleBlocks<T extends { id: string }>(blocks: T[]): T[] {
-  return [...blocks].sort(sortByKnownOrder(SCHEDULE_BLOCK_ORDER));
+const DAY_DISPLAY_ORDER = ["Sexta-feira", "Sábado", "Domingo", "Dia do Evento"];
+const PERIOD_DISPLAY_ORDER = ["Manhã", "Tarde", "Noite"];
+
+function orderRank(order: string[], value: unknown): number {
+  const index = order.indexOf(String(value ?? "").trim());
+  return index === -1 ? order.length : index;
 }
 
-export function sortShifts<T extends { id: string }>(shifts: T[]): T[] {
-  const order = initialSchedule.flatMap((block) => block.shifts.map((shift) => shift.id));
-  return [...shifts].sort(sortByKnownOrder(order));
+/** Ordena blocos por dia e, dentro do dia, Manhã → Tarde → Noite. */
+export function sortScheduleBlocks<
+  T extends { id: string; day?: string | null; period?: string | null }
+>(blocks: T[]): T[] {
+  return [...blocks].sort((a, b) => {
+    const byDay = orderRank(DAY_DISPLAY_ORDER, a.day) - orderRank(DAY_DISPLAY_ORDER, b.day);
+    if (byDay !== 0) return byDay;
+    return orderRank(PERIOD_DISPLAY_ORDER, a.period) - orderRank(PERIOD_DISPLAY_ORDER, b.period);
+  });
 }
 
-const SCHEDULE_BLOCK_ORDER = ["sex-manha", "sex-tarde", "sab-manha", "sab-tarde", "dom-manha", "dom-tarde"];
-
-/**
- * Comparador que ordena pelos ids conhecidos e joga os desconhecidos para o fim,
- * preservando a ordem relativa (ids de banco são UUIDs, não a ordem de exibição).
- */
-function sortByKnownOrder(order: string[]) {
-  return (a: { id: string }, b: { id: string }) => {
-    const indexA = order.indexOf(a.id);
-    const indexB = order.indexOf(b.id);
-    return (indexA < 0 ? order.length : indexA) - (indexB < 0 ? order.length : indexB);
-  };
+/** Ordena turnos pelo horário de início (e fim, em caso de empate). */
+export function sortShifts<
+  T extends {
+    id: string;
+    start?: string | null;
+    start_time?: string | null;
+    end?: string | null;
+    end_time?: string | null;
+  }
+>(shifts: T[]): T[] {
+  const toMinutes = (value: unknown) => extractTimeMinutes(value) ?? Number.MAX_SAFE_INTEGER;
+  const startOf = (shift: T) => toMinutes(shift.start ?? shift.start_time);
+  const endOf = (shift: T) => toMinutes(shift.end ?? shift.end_time);
+  return [...shifts].sort((a, b) => {
+    const byStart = startOf(a) - startOf(b);
+    if (byStart !== 0) return byStart;
+    return endOf(a) - endOf(b);
+  });
 }
 
 export function mapAppVolunteerToDb(volunteer: VolunteerForm | Volunteer) {
@@ -335,6 +351,21 @@ export function findActiveShiftId(
     if (activeShift) return activeShift.id;
   }
   return null;
+}
+
+/**
+ * O turno está acontecendo agora? Usa o dia e o horário do navegador:
+ * o dia do bloco precisa ser o dia de hoje e o horário atual precisa estar
+ * dentro do intervalo início → fim (fim exclusivo).
+ */
+export function isShiftHappeningNow(
+  day: string | null | undefined,
+  shift: Pick<Shift, "start" | "end">,
+  date: Date = new Date()
+): boolean {
+  const dayMatches = String(day ?? "").trim() === getTodayScheduleDay(date);
+  if (!dayMatches) return false;
+  return isCurrentShift(shift, getCurrentMinutes(date));
 }
 
 export function hexToRgba(hex: string | null | undefined, alpha: number | string): string {

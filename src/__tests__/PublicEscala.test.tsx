@@ -44,6 +44,7 @@ const shifts = [
 
 const shiftVolunteers = [
   { shift_id: "sex-m-1", volunteer_id: "v-1", department_id: "d-1" },
+  { shift_id: "sex-m-1", volunteer_id: "v-2", department_id: "d-1" },
 ];
 
 const volunteers = [
@@ -103,7 +104,7 @@ describe("PublicEscala", () => {
     });
   });
 
-  it("renders the schedule with assigned volunteers, excluding inactive", async () => {
+  it("mostra todos os designados no turno, inclusive pendentes de aprovação", async () => {
     configure({ department: { id: "d-1", name: "Indicadores" } });
     renderAt("indicadores");
     await waitFor(() => {
@@ -111,12 +112,75 @@ describe("PublicEscala", () => {
       expect(screen.getByText("Indicadores")).toBeDefined();
       expect(screen.getByText("Sexta-feira")).toBeDefined();
       expect(screen.getByText("Sábado")).toBeDefined();
-      expect(screen.getByText("João")).toBeDefined();
-      expect(screen.queryByText("Maria")).toBeNull();
+      expect(screen.getByText("João, Maria")).toBeDefined();
       expect(screen.getAllByText("Aguardando escala").length).toBeGreaterThan(0);
     });
     expect(mocks.apiGet).toHaveBeenCalledWith("/api/public/departments/indicadores");
     expect(mocks.apiGet).toHaveBeenCalledWith("/api/public/departments/d-1/schedule");
+  });
+
+  it("ordena Manhã antes de Tarde e exibe o dia das assembleias", async () => {
+    mocks.apiGet.mockImplementation(async (path: string) => {
+      if (path.endsWith("/schedule")) {
+        return {
+          blocks: [
+            { id: "b-tarde", day: "Dia do Evento", period: "Tarde", department_id: "d-1" },
+            { id: "b-manha", day: "Dia do Evento", period: "Manhã", department_id: "d-1" },
+          ],
+          shifts: [
+            { id: "s-1", block_id: "b-manha", start_time: "09:30", end_time: "11:00", department_id: "d-1" },
+            { id: "s-2", block_id: "b-manha", start_time: "08:00", end_time: "09:30", department_id: "d-1" },
+          ],
+          assignments: [],
+          volunteers: [],
+        };
+      }
+      return { id: "d-1", name: "Batismo" };
+    });
+
+    const { container } = renderAt("batismo");
+
+    await waitFor(() => {
+      expect(screen.getByText("Dia do Evento")).toBeDefined();
+    });
+
+    const periods = Array.from(container.querySelectorAll(".ef-h3")).map((el) => el.textContent);
+    expect(periods).toEqual(["Manhã", "Tarde"]);
+
+    const times = Array.from(container.querySelectorAll(".ef-card p.font-semibold")).map(
+      (el) => el.textContent?.replace(/\s+/g, " ").trim()
+    );
+    expect(times).toEqual(["08:00 até 09:30", "09:30 até 11:00"]);
+  });
+
+  it("mostra o badge AGORA no turno em andamento (dia e horário do navegador)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2027, 7, 20, 8, 30)); // sexta-feira, 20/08/2027, 08:30
+
+    try {
+      mocks.apiGet.mockImplementation(async (path: string) => {
+        if (path.endsWith("/schedule")) {
+          return {
+            blocks: [{ id: "b-1", day: "Sexta-feira", period: "Manhã", department_id: "d-1" }],
+            shifts: [
+              { id: "s-now", block_id: "b-1", start_time: "08:00", end_time: "09:30", department_id: "d-1" },
+              { id: "s-later", block_id: "b-1", start_time: "09:30", end_time: "11:00", department_id: "d-1" },
+            ],
+            assignments: [],
+            volunteers: [],
+          };
+        }
+        return { id: "d-1", name: "Batismo" };
+      });
+
+      renderAt("batismo");
+
+      expect(await screen.findByText("AGORA")).toBeDefined();
+      // Só o turno de 08:00–09:30 está acontecendo agora.
+      expect(screen.getAllByText("AGORA")).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows error message when schedule fails to load", async () => {

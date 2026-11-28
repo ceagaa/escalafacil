@@ -10,7 +10,7 @@ import {
   revokeDepartmentCoordinator,
 } from "../services/departmentService";
 import { linkDepartmentToEvento } from "../services/eventService";
-import { getEventoTipoLabel, formatEventoNome, formatEventoDate } from "../utils/helpers";
+import { formatEventoNome, formatEventoDate } from "../utils/helpers";
 import ConfirmModal from "../components/ConfirmModal";
 import { Skeleton, SkeletonStat } from "../components/Skeleton";
 import {
@@ -503,20 +503,17 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
           <div role="alert" className="app-toast fixed left-1/2 top-6 -translate-x-1/2 rounded-full bg-navy-800 px-5 py-3 text-sm font-semibold text-white shadow-xl">{toast}</div>
         )}
 
-        <div>
-          <h2 className="ef-h1">{forcePicker ? "Departamentos" : "Bem-vindo!"}</h2>
-          <p className="ef-lead mt-2">
-            {activeEvent
-              ? `Escolha o departamento para o evento: ${getEventoTipoLabel(activeEvent.tipo)}.`
-              : "Escolha o departamento da sua equipe para começar."}
+        {eventLabel && (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-[var(--ef-muted)]">
+            <span className="font-medium text-[var(--ef-text-2)]">{eventLabel}</span>
+            {eventDate && (
+              <span className="text-xs">
+                <i className="fi fi-rr-calendar mr-1 text-[10px]" />
+                {eventDate}
+              </span>
+            )}
           </p>
-          {eventLabel && (
-            <>
-              <p className="mt-1 text-sm font-medium text-[var(--ef-text-2)]">{eventLabel}</p>
-              {eventDate && <p className="mt-0.5 text-xs text-[var(--ef-muted)]">{eventDate}</p>}
-            </>
-          )}
-        </div>
+        )}
 
         {loading ? (
           <div className="grid gap-4 md:grid-cols-3">
@@ -626,11 +623,12 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
         <div role="alert" className="app-toast fixed left-1/2 top-6 -translate-x-1/2 rounded-full bg-navy-800 px-5 py-3 text-sm font-semibold text-white shadow-xl">{toast}</div>
       )}
 
-      <div>
-        <h2 className="ef-h1">Painel do Coordenador</h2>
-        <p className="ef-lead mt-1">{departmentName}</p>
-        {eventDate && <p className="mt-0.5 text-xs text-[var(--ef-muted)]">{eventDate}</p>}
-      </div>
+      {eventDate && (
+        <p className="text-xs text-[var(--ef-muted)]">
+          <i className="fi fi-rr-calendar mr-1 text-[10px]" />
+          {eventDate}
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-2">
         {loading ? (

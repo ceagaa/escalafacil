@@ -23,7 +23,73 @@ import {
   emptyVolunteer,
   getAvailabilitySlots,
   isAssembleiaType,
+  sortScheduleBlocks,
+  sortShifts,
+  isShiftHappeningNow,
 } from "../utils/helpers";
+
+describe("isShiftHappeningNow", () => {
+  const sextaAs830 = new Date(2027, 7, 20, 8, 30); // sexta-feira, 20/08/2027, 08:30
+
+  it("retorna true no dia certo e dentro do horário", () => {
+    expect(isShiftHappeningNow("Sexta-feira", { start: "08:00", end: "09:30" }, sextaAs830)).toBe(true);
+  });
+
+  it("retorna false em outro dia", () => {
+    expect(isShiftHappeningNow("Sábado", { start: "08:00", end: "09:30" }, sextaAs830)).toBe(false);
+  });
+
+  it("retorna false fora do horário (fim exclusivo)", () => {
+    expect(isShiftHappeningNow("Sexta-feira", { start: "09:30", end: "11:00" }, sextaAs830)).toBe(false);
+    expect(isShiftHappeningNow("Sexta-feira", { start: "07:00", end: "08:00" }, sextaAs830)).toBe(false);
+    expect(isShiftHappeningNow("Sexta-feira", { start: "08:30", end: "09:00" }, sextaAs830)).toBe(true);
+  });
+
+  it("ignora horários inválidos e dia ausente", () => {
+    expect(isShiftHappeningNow("Sexta-feira", { start: "", end: "" }, sextaAs830)).toBe(false);
+    expect(isShiftHappeningNow(null, { start: "08:00", end: "09:30" }, sextaAs830)).toBe(false);
+  });
+});
+
+describe("sortScheduleBlocks", () => {
+  it("ordena por dia e por período (Manhã antes de Tarde)", () => {
+    const blocks = [
+      { id: "b4", day: "Sexta-feira", period: "Tarde" },
+      { id: "b3", day: "Sexta-feira", period: "Manhã" },
+      { id: "b1", day: "Domingo", period: "Manhã" },
+      { id: "b2", day: "Sábado", period: "Tarde" },
+    ];
+    expect(sortScheduleBlocks(blocks).map((block) => block.id)).toEqual(["b3", "b4", "b2", "b1"]);
+  });
+
+  it("coloca dias desconhecidos no fim, preservando a ordem relativa", () => {
+    const blocks = [
+      { id: "x", day: "Feriado", period: "Manhã" },
+      { id: "b1", day: "Dia do Evento", period: "Tarde" },
+      { id: "b2", day: "Dia do Evento", period: "Manhã" },
+    ];
+    expect(sortScheduleBlocks(blocks).map((block) => block.id)).toEqual(["b2", "b1", "x"]);
+  });
+});
+
+describe("sortShifts", () => {
+  it("ordena pelo horário de início (aceita start ou start_time)", () => {
+    const shifts = [
+      { id: "s3", start_time: "11:00", end_time: "12:00" },
+      { id: "s1", start_time: "08:00", end_time: "9:30" },
+      { id: "s2", start: "9:30", end: "11:00" },
+    ];
+    expect(sortShifts(shifts).map((shift) => shift.id)).toEqual(["s1", "s2", "s3"]);
+  });
+
+  it("desempata pelo horário de fim", () => {
+    const shifts = [
+      { id: "long", start: "08:00", end: "12:00" },
+      { id: "short", start: "08:00", end: "09:00" },
+    ];
+    expect(sortShifts(shifts).map((shift) => shift.id)).toEqual(["short", "long"]);
+  });
+});
 
 describe("sanitizeSchedule", () => {
   it("returns initialSchedule for invalid input", () => {

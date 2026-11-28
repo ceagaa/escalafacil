@@ -211,6 +211,18 @@ function AppLayout() {
 
   const dayCards = useMemo(() => schedule.filter((item) => item.day === activeDay), [schedule, activeDay]);
 
+  // Dias que a tela realmente exibe para o tipo do evento. Blocos de outro tipo
+  // (ex.: resquício de "Dia do Evento" num congresso) não entram no editor de
+  // turnos — senão o turno seria salvo num bloco invisível.
+  const eventDays = useMemo(
+    () => (activeEvent?.tipo === "congresso_regional" ? CONGRESSO_DAYS : ["Dia do Evento"]),
+    [activeEvent?.tipo]
+  );
+  const scheduleForEditor = useMemo(
+    () => schedule.filter((block) => eventDays.includes(block.day)),
+    [schedule, eventDays]
+  );
+
   function showToast(message: string) {
     setToast(message);
     window.setTimeout(() => setToast(""), 2200);
@@ -302,6 +314,14 @@ function AppLayout() {
 
   async function saveShiftFromModal(data: ShiftEditorPayload) {
     if (!departmentId) return;
+
+    // Sem o bloco correspondente ao dia, o turno seria salvo num bloco que não
+    // aparece na tela. Melhor avisar do que "sumir" com o turno.
+    if (!schedule.some((block) => block.id === data.blockId)) {
+      showToast("Período do dia não encontrado. Recarregue a página.");
+      return;
+    }
+
     const manualNames = data.manualName ? [data.manualName] : [];
     let localShiftId: string | null = null;
 
@@ -558,12 +578,6 @@ function AppLayout() {
       </aside>
 
       <main id="main" tabIndex={-1} className="lg:pl-72">
-        {hasDepartment && (
-          <div className="mobile-department-brand px-4 pb-2 pt-5 lg:hidden">
-            <h1 className="text-[15px] font-semibold leading-tight text-[var(--ef-accent-strong)]">{departmentName}</h1>
-          </div>
-        )}
-
         <header className="ap-header">
           <div className="w-full px-5 py-4 md:px-8 md:py-5">
             <div className="flex items-center justify-between gap-3">
@@ -638,7 +652,7 @@ function AppLayout() {
       </div>
 
       {shiftEditor && (
-        <ShiftEditorModal shiftEditor={shiftEditor} volunteers={volunteers} schedule={schedule} departmentId={departmentId} coordinatorName={isCoordinator ? user?.name || null : null} onClose={() => setShiftEditor(null)} onSave={saveShiftFromModal} />
+        <ShiftEditorModal shiftEditor={shiftEditor} volunteers={volunteers} schedule={scheduleForEditor} departmentId={departmentId} coordinatorName={isCoordinator ? user?.name || null : null} onClose={() => setShiftEditor(null)} onSave={saveShiftFromModal} />
       )}
 
       {allocateModal && (

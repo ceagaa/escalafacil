@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { apiGet, ApiError } from "../services/api";
-import { dayTheme, sortScheduleBlocks, sortShifts } from "../utils/helpers";
+import { dayTheme, isShiftHappeningNow, sortScheduleBlocks, sortShifts } from "../utils/helpers";
+import { LiveNowBadge } from "../components/UI";
 import type { DepartmentRef } from "../types";
 
 interface PublicShift {
@@ -51,6 +52,14 @@ export default function PublicEscala() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState("");
+  // Relógio do navegador: reavalia a cada 30s para o badge "Agora" entrar/sair
+  // sozinho quando o turno começa ou termina.
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,10 +114,12 @@ export default function PublicEscala() {
       const blocks: DbBlock[] = Array.isArray(payload?.blocks) ? payload.blocks : [];
       const shifts: DbShiftRow[] = Array.isArray(payload?.shifts) ? payload.shifts : [];
       const assigned: DbAssignedRow[] = Array.isArray(payload?.assignments) ? payload.assignments : [];
+      // Todos os designados aparecem, inclusive quem ainda está na fila de
+      // aprovação — o coordenador já os escalou explicitamente neste turno.
       const volunteers: { id: string; name: string; active?: boolean | null }[] = Array.isArray(
         payload?.volunteers
       )
-        ? payload.volunteers.filter((volunteer) => volunteer.active !== false)
+        ? payload.volunteers
         : [];
 
       const volunteerNameById = new Map(
@@ -169,7 +180,9 @@ export default function PublicEscala() {
     );
   }
 
-  const days = ["Sexta-feira", "Sábado", "Domingo"];
+  // Dias na ordem em que vieram do `grouped` (já ordenado por dia e período).
+  // Inclui "Dia do Evento" das assembleias, que antes ficava de fora.
+  const days = Array.from(new Set(schedule.map((block) => block.day)));
 
   return (
     <div className="min-h-screen bg-[var(--ef-bg)] px-4 py-8 md:py-12">
@@ -213,28 +226,44 @@ export default function PublicEscala() {
                         )}
                       </div>
                       <div className="space-y-2">
-                        {block.shifts.map((shift) => (
-                          <div
-                            key={shift.id}
-                            className="rounded-tile bg-[var(--ef-tile)] px-4 py-3"
-                          >
-                            <p className="text-sm font-semibold text-[var(--ef-text)]">
-                              {shift.start} <span className="font-normal text-[var(--ef-muted)]">até</span>{" "}
-                              {shift.end}
-                            </p>
-                            {shift.description && (
-                              <p className="mt-0.5 text-xs text-[var(--ef-muted)]">{shift.description}</p>
-                            )}
-                            <p className="mt-1 text-sm text-[var(--ef-text-2)]">
-                              {shift.volunteers.length || shift.manualNames.length
-                                ? [
-                                    ...shift.volunteers,
-                                    ...shift.manualNames.map((name) => name + " (Avulso)"),
-                                  ].join(", ")
-                                : "Aguardando escala"}
-                            </p>
-                          </div>
-                        ))}
+                        {block.shifts.map((shift) => {
+                          const live = isShiftHappeningNow(block.day, shift, now);
+                          return (
+                            <div
+                              key={shift.id}
+                              className={`rounded-tile px-4 py-3 transition ${
+                                live ? "border-2" : "border border-transparent"
+                              }`}
+                              style={
+                                live
+                                  ? { backgroundColor: theme.soft, borderColor: theme.color }
+                                  : { backgroundColor: "var(--ef-tile)" }
+                              }
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <p className="text-sm font-semibold text-[var(--ef-text)]">
+                                  {shift.start}{" "}
+                                  <span className="font-normal text-[var(--ef-muted)]">até</span>{" "}
+                                  {shift.end}
+                                </p>
+                                {live && (
+                                  <LiveNowBadge color={theme.color} backgroundColor={theme.soft} />
+                                )}
+                              </div>
+                              {shift.description && (
+                                <p className="mt-0.5 text-xs text-[var(--ef-muted)]">{shift.description}</p>
+                              )}
+                              <p className="mt-1 text-sm text-[var(--ef-text-2)]">
+                                {shift.volunteers.length || shift.manualNames.length
+                                  ? [
+                                      ...shift.volunteers,
+                                      ...shift.manualNames.map((name) => name + " (Avulso)"),
+                                    ].join(", ")
+                                  : "Aguardando escala"}
+                              </p>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   ))}

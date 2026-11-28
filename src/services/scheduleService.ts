@@ -108,6 +108,41 @@ export function defaultBlockSpecs(
  * Garante que o departamento tenha períodos (Manhã/Tarde).
  * Se já existir bloco, devolve os existentes sem criar nada.
  */
+/**
+ * Garante que o departamento tenha os blocos (dia/período) exigidos pelo tipo
+ * de evento atual, criando só os que faltam.
+ *
+ * Por que: os blocos são por departamento, mas os dias dependem do tipo do
+ * evento (congresso → Sexta/Sábado/Domingo; assembleia → "Dia do Evento").
+ * Um departamento reaproveitado entre eventos de tipos diferentes ficava com
+ * blocos de "Dia do Evento" e as abas do congresso abriam vazias — turnos
+ * criados ali caíam num bloco que nunca era exibido.
+ */
+export async function ensureEventTypeBlocks(
+  departmentId: string,
+  eventoTipo?: string | null,
+  existing: DbScheduleBlock[] = []
+): Promise<DbScheduleBlock[]> {
+  const specs = defaultBlockSpecs(departmentId, eventoTipo);
+  const existingIds = new Set(existing.map((block) => block.id));
+  const existingDayPeriods = new Set(existing.map((block) => `${block.day}|${block.period}`));
+  const missing = specs.filter(
+    (spec) => !existingIds.has(spec.id) && !existingDayPeriods.has(`${spec.day}|${spec.period}`)
+  );
+  if (missing.length === 0) return existing;
+
+  // allSettled: 409 (bloco já criado por outra aba) não deve derrubar o load.
+  await Promise.allSettled(
+    missing.map((spec) => apiPost(`${dept(departmentId)}/blocks`, spec))
+  );
+  // Releitura — devolve o que existir (criado aqui ou por concorrência).
+  return getScheduleBlocks(departmentId);
+}
+
+/**
+ * Garante que o departamento tenha períodos.
+ * Mantido para chamadas antigas; hoje delega para `ensureEventTypeBlocks`.
+ */
 export async function ensureDefaultBlocks(
   departmentId: string,
   eventoTipo?: string | null,
@@ -115,14 +150,7 @@ export async function ensureDefaultBlocks(
 ): Promise<DbScheduleBlock[]> {
   const current = existing ?? (await getScheduleBlocks(departmentId));
   if (current.length > 0) return current;
-
-  const specs = defaultBlockSpecs(departmentId, eventoTipo);
-  // allSettled: se uma criação falhar (ex.: outra aba criou antes), segue em frente.
-  await Promise.allSettled(
-    specs.map((spec) => apiPost(`${dept(departmentId)}/blocks`, spec))
-  );
-  // Releitura final — devolve o que existir (criado aqui ou por concorrência).
-  return getScheduleBlocks(departmentId);
+  return ensureEventTypeBlocks(departmentId, eventoTipo, current);
 }
 
 export async function getScheduleBlocks(departmentId: string): Promise<DbScheduleBlock[]> {
@@ -264,11 +292,8 @@ export async function fetchDepartmentData(
     getVolunteers(departmentId),
   ]);
 
-  // Departamento sem nenhum período (ex.: recém-criado): cria Manhã/Tarde padrão.
-  const finalBlocks =
-    blocks && blocks.length > 0
-      ? blocks
-      : await ensureDefaultBlocks(departmentId, eventoTipo, []);
+  // Garante os períodos dos dias exigidos pelo tipo do evento (idempotente).
+  const finalBlocks = await ensureEventTypeBlocks(departmentId, eventoTipo, blocks || []);
 
   const groupedSchedule: ScheduleBlock[] = sortBlocksForDisplay(finalBlocks || []).map((block) => ({
     id: block.id,
