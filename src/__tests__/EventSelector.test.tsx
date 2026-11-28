@@ -165,7 +165,7 @@ describe("EventSelector create event entry point", () => {
     mocks.getCoordinatedEventoIds.mockResolvedValue([]);
   });
 
-  it("keeps only the 'Criar um novo evento' button in the empty state", async () => {
+  it("não duplica o botão de criação quando o estado vazio já tem o CTA central", async () => {
     mocks.listEventos.mockResolvedValue([]);
 
     render(<EventSelector />);
@@ -176,7 +176,7 @@ describe("EventSelector create event entry point", () => {
     (expect(screen.queryByRole("button", { name: "Criar evento" })) as any).not.toBeInTheDocument();
   });
 
-  it("does not show the header 'Criar evento' button when there are events", async () => {
+  it("mostra o botão 'Criar evento' no cabeçalho quando já existem eventos", async () => {
     mocks.listEventos.mockResolvedValue([testEvent]);
 
     render(<EventSelector />);
@@ -184,6 +184,11 @@ describe("EventSelector create event entry point", () => {
     await waitFor(() => {
       (expect(screen.getByText(/Congresso Regional/)) as any).toBeInTheDocument();
     });
-    (expect(screen.queryByRole("button", { name: "Criar evento" })) as any).not.toBeInTheDocument();
+
+    const createButton = screen.getByRole("button", { name: "Criar evento" });
+    expect(createButton).toBeInTheDocument();
+
+    fireEvent.click(createButton);
+    expect(screen.getByRole("heading", { name: "Criar Evento" })).toBeInTheDocument();
   });
 });

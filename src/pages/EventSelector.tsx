@@ -468,10 +468,23 @@ export default function EventSelector() {
           <div className="ef-icon-tile">
             <i className="fi fi-rr-calendar text-xl" />
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <h2 className="ef-h2">Meus Eventos</h2>
             <p className="text-sm text-[var(--ef-muted)]">Escolha um evento para continuar.</p>
           </div>
+          {/* Criação sempre acessível. No estado vazio de "Próximos" o CTA
+              central já cumpre esse papel, então evitamos duplicar o botão. */}
+          {!(activeTab === "upcoming" && displayedEventos.length === 0) && (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="ef-btn ef-btn-primary ef-btn-sm shrink-0 whitespace-nowrap"
+              aria-label="Criar evento"
+            >
+              <i className="fi fi-rr-plus text-xs" />
+              <span>Novo evento</span>
+            </button>
+          )}
         </div>
 
         <div className="ef-tabs mt-5">
