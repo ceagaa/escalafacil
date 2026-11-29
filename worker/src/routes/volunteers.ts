@@ -23,10 +23,31 @@ get("/api/departments/:id/volunteers", async ({ env, params, user }) => {
   return json({ data: mapRows(rows.results as Record<string, unknown>[]) });
 });
 
-/** GET /api/departments/:id/volunteers/stats — contagens do dashboard. */
-get("/api/departments/:id/volunteers/stats", async ({ env, params, user }) => {
+/** Dias exibidos por tipo de evento (espelha o front: scheduleService/App). */
+const CONGRESSO_DAYS = ["Sexta-feira", "Sábado", "Domingo"];
+const SINGLE_DAY = ["Dia do Evento"];
+
+/**
+ * GET /api/departments/:id/volunteers/stats — contagens do dashboard.
+ *
+ * `?tipo=<tipo do evento>` limita a contagem de turnos aos dias exibidos para
+ * aquele evento. Sem o parâmetro, conta todos os turnos do departamento.
+ *
+ * Por que: os blocos são por departamento e um departamento compartilhado entre
+ * assembleia e congresso guarda turnos dos dois tipos — sem o filtro o "Turnos"
+ * do Resumo fica maior do que a escala realmente mostra.
+ */
+get("/api/departments/:id/volunteers/stats", async ({ env, params, url, user }) => {
   if (!user) throw new ApiError("Não autenticado.", 401);
   await requireMember(env.DB, params.id, user.id);
+
+  const tipo = url.searchParams.get("tipo");
+  const days =
+    tipo === null || tipo === ""
+      ? null
+      : tipo === "congresso_regional"
+        ? CONGRESSO_DAYS
+        : SINGLE_DAY;
 
   const volunteers = await env.DB.prepare(
     `SELECT COUNT(*) AS c FROM volunteers WHERE department_id = ? AND active = 1`
@@ -34,11 +55,19 @@ get("/api/departments/:id/volunteers/stats", async ({ env, params, user }) => {
     .bind(params.id)
     .first<{ c: number }>();
 
-  const shifts = await env.DB.prepare(
-    `SELECT COUNT(*) AS c FROM shifts WHERE department_id = ?`
-  )
-    .bind(params.id)
-    .first<{ c: number }>();
+  const shifts = days
+    ? await env.DB.prepare(
+        `SELECT COUNT(*) AS c FROM shifts s
+           JOIN schedule_blocks b ON b.id = s.block_id
+          WHERE s.department_id = ? AND b.day IN (${days.map(() => "?").join(", ")})`
+      )
+        .bind(params.id, ...days)
+        .first<{ c: number }>()
+    : await env.DB.prepare(
+        `SELECT COUNT(*) AS c FROM shifts WHERE department_id = ?`
+      )
+        .bind(params.id)
+        .first<{ c: number }>();
 
   return json({ data: { volunteers: volunteers?.c ?? 0, shifts: shifts?.c ?? 0 } });
 });

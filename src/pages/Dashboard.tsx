@@ -20,9 +20,10 @@ import {
 } from "../services/dashboardDepartments";
 import type { DepartmentMembership, DepartmentRecord, DeptStats } from "../types";
 
-async function fetchDeptStats(departmentId: string): Promise<DeptStats> {
+async function fetchDeptStats(departmentId: string, eventoTipo?: string | null): Promise<DeptStats> {
+  const query = eventoTipo ? `?tipo=${encodeURIComponent(eventoTipo)}` : "";
   const stats = await apiGet<{ volunteers?: number; shifts?: number }>(
-    `/api/departments/${encodeURIComponent(departmentId)}/volunteers/stats`
+    `/api/departments/${encodeURIComponent(departmentId)}/volunteers/stats${query}`
   );
   return {
     volunteers: stats?.volunteers ?? 0,
@@ -296,9 +297,11 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
   useEffect(() => {
     if (!departmentId) { setDeptStats(null); return; }
     let cancelled = false;
-    fetchDeptStats(departmentId).then((s) => { if (!cancelled) setDeptStats(s); }).catch(() => {});
+    fetchDeptStats(departmentId, activeEvent?.tipo)
+      .then((s) => { if (!cancelled) setDeptStats(s); })
+      .catch(() => {});
     return () => { cancelled = true; };
-  }, [departmentId]);
+  }, [departmentId, activeEvent?.tipo]);
 
   // Sem evento ativo a tela de cards não existe: limpa o estado para não
   // reaproveitar registros do evento anterior ao trocar de evento.

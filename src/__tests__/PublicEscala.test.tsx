@@ -183,6 +183,30 @@ describe("PublicEscala", () => {
     }
   });
 
+  it("esconde o bloco legado 'Dia do Evento' quando há dias de congresso", async () => {
+    mocks.apiGet.mockImplementation(async (path: string) => {
+      if (path.endsWith("/schedule")) {
+        return {
+          blocks: [
+            { id: "b-sexta", day: "Sexta-feira", period: "Manhã", department_id: "d-1" },
+            { id: "b-legado", day: "Dia do Evento", period: "Manhã", department_id: "d-1" },
+          ],
+          shifts: [{ id: "s-1", block_id: "b-sexta", start_time: "08:00", end_time: "09:00", department_id: "d-1" }],
+          assignments: [],
+          volunteers: [],
+        };
+      }
+      return { id: "d-1", name: "Batismo" };
+    });
+
+    renderAt("batismo");
+
+    await waitFor(() => {
+      expect(screen.getByText("Sexta-feira")).toBeDefined();
+    });
+    expect(screen.queryByText("Dia do Evento")).toBeNull();
+  });
+
   it("shows error message when schedule fails to load", async () => {
     configure({
       department: { id: "d-1", name: "Indicadores" },

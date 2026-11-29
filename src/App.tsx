@@ -242,7 +242,14 @@ function AppLayout() {
   }
 
   function handleEditShift(payload: ShiftEditorState) { setShiftEditor(payload); }
-  function handleCreateShift(blockId?: string) { setShiftEditor({ blockId, shiftId: null }); }
+  function handleCreateShift(blockId?: string) {
+    // Sem bloco explícito, usa o período do dia que está aberto (Manhã primeiro).
+    // Antes caía no primeiro bloco da escala e o turno "sumia" em outro dia.
+    const fallbackBlock =
+      schedule.find((block) => block.day === activeDay && block.period === "Manhã") ??
+      schedule.find((block) => block.day === activeDay);
+    setShiftEditor({ blockId: blockId || fallbackBlock?.id, shiftId: null });
+  }
 
   async function handleDeleteShift(blockId: string, shiftId: string) {
     if (!departmentId) return;

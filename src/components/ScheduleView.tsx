@@ -117,11 +117,6 @@ export default function ScheduleView({
     <div className="ap-schedule-view grid w-full gap-6">
       <div className="space-y-5">
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <Button onClick={() => onCreateShift(dayCards[0]?.id)}>
-              <i className="fi fi-rr-plus" /> Criar Turno
-            </Button>
-          </div>
           <div className="flex flex-wrap items-center gap-3">
             {!isSingleDay && (
               <div className="ap-day-tabs flex w-full p-1 md:w-auto">
@@ -298,6 +293,33 @@ export default function ScheduleView({
                         </div>
                       );
                     })}
+                    {block.shifts.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onCreateShift(block.id)}
+                        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--ef-border)] py-3 text-sm font-semibold text-[var(--ef-accent-strong)] transition hover:border-[var(--ef-accent)] hover:bg-[var(--ef-accent-soft)]"
+                      >
+                        <i className="fi fi-rr-plus text-xs" aria-hidden="true" />
+                        Adicionar outro turno
+                      </button>
+                    )}
+                    {block.shifts.length === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onCreateShift(block.id)}
+                        className="group flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[var(--ef-border)] py-8 text-center transition hover:border-[var(--ef-accent)] hover:bg-[var(--ef-accent-soft)]"
+                      >
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--ef-hover)] transition group-hover:bg-[var(--ef-accent-soft)]">
+                          <i className="fi fi-rr-plus text-lg text-[var(--ef-faint)] transition group-hover:text-[var(--ef-accent-strong)]" />
+                        </div>
+                        <span className="text-sm font-semibold text-[var(--ef-text-2)] transition group-hover:text-[var(--ef-text)]">
+                          Criar turno
+                        </span>
+                        <span className="text-xs text-[var(--ef-muted)]">
+                          {block.day} · {block.period} ainda sem turnos
+                        </span>
+                      </button>
+                    )}
                   </div>
                 </Card>
               );

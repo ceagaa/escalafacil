@@ -181,8 +181,11 @@ export default function PublicEscala() {
   }
 
   // Dias na ordem em que vieram do `grouped` (já ordenado por dia e período).
-  // Inclui "Dia do Evento" das assembleias, que antes ficava de fora.
-  const days = Array.from(new Set(schedule.map((block) => block.day)));
+  // "Dia do Evento" só vale quando é o único dia (assembleias); em congressos
+  // os dias da programação são Sexta/Sábado/Domingo — blocos legados de
+  // "Dia do Evento" (departamento reaproveitado) não entram na escala pública.
+  const allDays = Array.from(new Set(schedule.map((block) => block.day)));
+  const days = allDays.length > 1 ? allDays.filter((day) => day !== "Dia do Evento") : allDays;
 
   return (
     <div className="min-h-screen bg-[var(--ef-bg)] px-4 py-8 md:py-12">

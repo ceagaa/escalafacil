@@ -4,6 +4,12 @@ import { MemoryRouter } from "react-router-dom";
 
 const mockFetchEventDepartments = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
+const mockApiGet = vi.hoisted(() => vi.fn().mockResolvedValue({ volunteers: 2, shifts: 2 }));
+
+vi.mock("../services/api", async (importOriginal) => {
+  const actual = await importOriginal<any>();
+  return { ...actual, apiGet: mockApiGet };
+});
 
 vi.mock("react-router-dom", async (importOriginal) => {
   const actual = await importOriginal<any>();
@@ -384,6 +390,23 @@ describe("Dashboard", () => {
         expect(screen.getByText("Voluntários")).toBeDefined();
       });
       expect(screen.getByText("Turnos")).toBeDefined();
+    });
+
+    it("pede as estatísticas filtradas pelos dias do tipo do evento", async () => {
+      (useAuth as any).mockReturnValue(deptAuth);
+      (useEvent as any).mockReturnValue({
+        activeEvent: { id: "ev-1", tipo: "congresso_regional" },
+        eventoId: "ev-1",
+        clearEvent: vi.fn(),
+      });
+
+      renderDashboard();
+
+      await waitFor(() => {
+        expect(mockApiGet).toHaveBeenCalledWith(
+          "/api/departments/d-1/volunteers/stats?tipo=congresso_regional"
+        );
+      });
     });
 
     it("mostra os links públicos com botões de WhatsApp", () => {
