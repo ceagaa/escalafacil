@@ -174,6 +174,64 @@ describe("PublicCadastro", () => {
     });
   });
 
+  it("convida para o departamento do evento e mostra a data", async () => {
+    configureDept({
+      department: { id: "d-1", name: "Batismo" },
+      links: "ev-1",
+      evento: {
+        id: "ev-1",
+        tipo: "assembleia_circuito",
+        circuito: "Circuito 12",
+        data_evento: "2026-10-17",
+      },
+    });
+    renderWithSlug();
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Você foi convidado para ajudar no departamento/)
+      ).toBeDefined();
+      expect(
+        screen.getByText("Assembleia de circuito com o superintendente de circuito - Circuito 12")
+      ).toBeDefined();
+      expect(screen.getByText("17/10/2026")).toBeDefined();
+      expect(
+        screen.getByText("Cadastre-se abaixo para receber a escala da sua designação.")
+      ).toBeDefined();
+    });
+  });
+
+  it("uses the friendlier availability hint for assembleia events", async () => {
+    configureDept({
+      department: { id: "d-1", name: "Batismo" },
+      links: "ev-1",
+      evento: { id: "ev-1", tipo: "assembleia_circuito", data_evento: "2026-10-17" },
+    });
+    renderWithSlug();
+    await waitFor(() => {
+      expect(screen.getByText("Você pode selecionar um ou os dois períodos")).toBeDefined();
+    });
+    expect(screen.queryByText(/Manhã e\/ou Tarde/)).toBeNull();
+  });
+
+  it("capitaliza a primeira letra de nome e congregação", async () => {
+    configureDept({ department: { id: "d-1", name: "Indicadores" } });
+    mocks.apiPost.mockResolvedValue({});
+    renderWithSlug();
+
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText("Seu nome")).toBeDefined();
+    });
+
+    const nameInput = screen.getByPlaceholderText("Seu nome") as HTMLInputElement;
+    const congregationInput = screen.getByPlaceholderText("Nome da congregação") as HTMLInputElement;
+
+    fireEvent.change(nameInput, { target: { value: "maria silva" } });
+    fireEvent.change(congregationInput, { target: { value: "central" } });
+
+    expect(nameInput.value).toBe("Maria silva");
+    expect(congregationInput.value).toBe("Central");
+  });
+
   it("formats phone with DDI mask", async () => {
     configureDept({ department: { id: "d-1", name: "Test" } });
     renderWithSlug();

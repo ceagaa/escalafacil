@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { Modal, Button } from "./UI";
 import { getAvailabilitySlotId, parseAvailability } from "../utils/helpers";
+import { capitalizeFirst } from "../utils/text";
 import { useBeforeUnload } from "../hooks/useBeforeUnload";
 import { useKeyboardShortcut } from "../hooks/useKeyboardShortcut";
 import { listDepartmentMembers } from "../services/departmentService";
@@ -242,7 +243,7 @@ export default function ShiftEditorModal({
           <span className="ef-label">Descrição / Local</span>
           <input
             value={description}
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={(event) => setDescription(capitalizeFirst(event.target.value))}
             placeholder="Ex: Guarda Volumes — Entrada principal"
             className="ef-input"
           />
@@ -343,7 +344,7 @@ export default function ShiftEditorModal({
             <span className="ef-label">Nome do voluntário (Avulso)</span>
             <input
               value={manualName}
-              onChange={(event) => setManualName(event.target.value)}
+              onChange={(event) => setManualName(capitalizeFirst(event.target.value))}
               placeholder="Ex: Irmão Joãozinho"
               className="ef-input"
             />

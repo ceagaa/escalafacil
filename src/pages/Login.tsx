@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import GoogleLoginButton from "../components/GoogleLoginButton";
 import LGPDModal from "../components/LGPDModal";
 import BrandLogo from "../components/BrandLogo";
+import { capitalizeFirst } from "../utils/text";
 
 type Mode = "login" | "signup";
 
@@ -88,7 +89,7 @@ export default function Login() {
     setNotice("");
     setSubmitting(true);
     try {
-      const data = await signUp(email.trim(), password, name.trim()) as { session?: unknown } | undefined;
+      const data = await signUp(email.trim(), password, capitalizeFirst(name.trim())) as { session?: unknown } | undefined;
       if (data?.session) {
         navigate("/", { replace: true });
         return;
@@ -179,7 +180,7 @@ export default function Login() {
               <div className="space-y-4">
                 <label className="block">
                   <span className="ef-label">Nome completo</span>
-                  <input type="text" value={name} onChange={(event) => setName(event.target.value)} placeholder="Seu nome" className="ef-input" autoComplete="name" />
+                  <input type="text" value={name} onChange={(event) => setName(capitalizeFirst(event.target.value))} placeholder="Seu nome" className="ef-input" autoComplete="name" />
                 </label>
                 <label className="block">
                   <span className="ef-label">E-mail</span>

@@ -12,6 +12,7 @@ import {
   loadOfflineSnapshot,
   navigationItems,
 } from "./utils/helpers";
+import { capitalizeFirst } from "./utils/text";
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import { useAuth } from "./context/AuthContext";
 import { useEvent } from "./context/EventContext";
@@ -395,9 +396,9 @@ function AppLayout() {
 
   async function saveVolunteer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const name = volunteerForm.name.trim();
+    const name = capitalizeFirst(volunteerForm.name.trim());
     if (!name || !departmentId) return;
-    const payload: VolunteerForm = { ...volunteerForm, name, congregation: volunteerForm.congregation.trim(), phone: volunteerForm.phone.trim() };
+    const payload: VolunteerForm = { ...volunteerForm, name, congregation: capitalizeFirst(volunteerForm.congregation.trim()), phone: volunteerForm.phone.trim() };
     const payloadId = payload.id;
 
     if (!isOnline) {
@@ -611,7 +612,7 @@ function AppLayout() {
               {hasDepartment && (
                 <>
                   <Route path="/programacao" element={<Programacao activeDay={activeDay} setActiveDay={setActiveDay} dayCards={dayCards} volunteers={volunteers} now={now} onEditShift={handleEditShift} onCreateShift={handleCreateShift} onDeleteShift={handleDeleteShift} onAllocateVolunteers={handleOpenAllocate} departmentName={departmentName} eventType={activeEvent?.tipo} dataEvento={activeEvent?.data_evento} />} />
-                  <Route path="/voluntarios" element={<Voluntarios volunteers={volunteers} volunteerForm={volunteerForm} setVolunteerForm={setVolunteerForm} onSave={saveVolunteer} onEdit={(v) => setVolunteerForm({ id: v.id, name: v.name, congregation: v.congregation || "", phone: v.phone || "" })} onDelete={removeVolunteer} onApprove={approveVolunteer} onReject={rejectVolunteer} departmentName={departmentName} />} />
+                  <Route path="/voluntarios" element={<Voluntarios volunteers={volunteers} volunteerForm={volunteerForm} setVolunteerForm={setVolunteerForm} onSave={saveVolunteer} onEdit={(v) => setVolunteerForm({ id: v.id, name: capitalizeFirst(v.name), congregation: capitalizeFirst(v.congregation || ""), phone: v.phone || "" })} onDelete={removeVolunteer} onApprove={approveVolunteer} onReject={rejectVolunteer} departmentName={departmentName} />} />
                   <Route path="/configuracoes" element={<Configuracoes />} />
                 </>
               )}

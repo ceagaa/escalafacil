@@ -11,6 +11,7 @@ import {
 import { createStandardDepartmentsForEvento } from "../services/departmentService";
 import { getEventoTipoLabel, formatEventoNome, formatEventoDate } from "../utils/helpers";
 import { UfCityFields, IdentificacoesFields, maskIdentificacao } from "../components/EventFormFields";
+import DateFieldBR from "../components/DateFieldBR";
 import ConfirmModal from "../components/ConfirmModal";
 import type { Cidade, Estado, Evento, EventoTipo } from "../types";
 
@@ -407,16 +408,12 @@ export default function EventSelector() {
         />
       )}
 
-      <div>
-        <label className="ef-label">Data do Evento</label>
-        <input
-          type="date"
-          value={form.data_evento}
-          onChange={(e) => setForm((prev) => ({ ...prev, data_evento: e.target.value }))}
-          disabled={loading}
-          className="ef-input"
-        />
-      </div>
+      <DateFieldBR
+        label="Data do Evento"
+        value={form.data_evento}
+        onChange={(data_evento) => setForm((prev) => ({ ...prev, data_evento }))}
+        disabled={loading}
+      />
 
       {error && (
         <div role="alert" className="ef-alert ef-alert-danger">
@@ -700,16 +697,12 @@ export default function EventSelector() {
                 />
               )}
 
-              <div>
-                <label className="ef-label">Data do Evento</label>
-                <input
-                  type="date"
-                  value={editForm.data_evento}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, data_evento: e.target.value }))}
-                  disabled={editLoading}
-                  className="ef-input"
-                />
-              </div>
+              <DateFieldBR
+                label="Data do Evento"
+                value={editForm.data_evento}
+                onChange={(data_evento) => setEditForm((prev) => ({ ...prev, data_evento }))}
+                disabled={editLoading}
+              />
 
               <div className="flex gap-3 pt-2">
                 <button

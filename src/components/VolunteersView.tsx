@@ -2,6 +2,7 @@ import { useState, useMemo, type FormEvent } from "react";
 import { Card, Button, IconButton, Field, Modal } from "./UI";
 import { WhatsAppIconLink, WhatsAppIcon } from "./WhatsApp";
 import { createWaMeLink, parseAvailability, AVAILABILITY_SLOT_LABELS } from "../utils/helpers";
+import { capitalizeFirst } from "../utils/text";
 import EmptyState from "./EmptyState";
 import type { Volunteer, VolunteerForm } from "../types";
 
@@ -327,14 +328,14 @@ export default function VolunteersView({
               label="Nome"
               placeholder="Nome completo"
               value={volunteerForm.name}
-              onChange={(value) => setVolunteerForm({ ...volunteerForm, name: value })}
+              onChange={(value) => setVolunteerForm({ ...volunteerForm, name: capitalizeFirst(value) })}
               required
             />
             <Field
               label="Congregação"
               placeholder="Ex: Bancários"
               value={volunteerForm.congregation}
-              onChange={(value) => setVolunteerForm({ ...volunteerForm, congregation: value })}
+              onChange={(value) => setVolunteerForm({ ...volunteerForm, congregation: capitalizeFirst(value) })}
             />
             <Field
               label="WhatsApp"

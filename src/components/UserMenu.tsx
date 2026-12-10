@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../hooks/useTheme";
 import { apiPut, type AuthUser } from "../services/api";
 import { sanitizeError } from "../utils/errors";
+import { capitalizeFirst } from "../utils/text";
 import { Modal } from "./UI";
 
 interface UserMenuProps {
@@ -30,7 +31,7 @@ function ProfileModal({ user, onClose }: { user: AuthUser; onClose: () => void }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmed = name.trim();
+    const trimmed = capitalizeFirst(name.trim());
     if (!trimmed) {
       setError("Informe o seu nome.");
       return;
@@ -71,7 +72,7 @@ function ProfileModal({ user, onClose }: { user: AuthUser; onClose: () => void }
             id="profile-name"
             type="text"
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => setName(capitalizeFirst(event.target.value))}
             autoComplete="name"
             className="ef-input"
           />

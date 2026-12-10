@@ -133,8 +133,9 @@ describe("Dashboard", () => {
         expect(screen.getByText("Contas")).toBeDefined();
       });
       expect(screen.getByText(/Meus departamentos/)).toBeDefined();
-      expect(screen.getByText(/Disponíveis/)).toBeDefined();
+      expect(screen.getByText(/Departamentos Disponíveis/)).toBeDefined();
       expect(screen.getByText(/Ocupados/)).toBeDefined();
+      expect(screen.queryByText(/Ninguém assumiu ainda/)).toBeNull();
     });
 
     it("marca o departamento próprio como Coordenando", async () => {

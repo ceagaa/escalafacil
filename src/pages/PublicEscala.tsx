@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { apiGet, ApiError } from "../services/api";
-import { dayTheme, isShiftHappeningNow, sortScheduleBlocks, sortShifts } from "../utils/helpers";
+import { dayTheme, formatEventoDate, formatEventoNome, isShiftHappeningNow, sortScheduleBlocks, sortShifts } from "../utils/helpers";
+import { eventDayDateLabel } from "../utils/date";
 import { LiveNowBadge } from "../components/UI";
-import type { DepartmentRef } from "../types";
+import type { DepartmentRef, Evento } from "../types";
 
 interface PublicShift {
   id: string;
@@ -48,6 +49,7 @@ interface DbAssignedRow {
 export default function PublicEscala() {
   const { slug } = useParams<{ slug: string }>();
   const [department, setDepartment] = useState<Pick<DepartmentRef, "id" | "name"> | null>(null);
+  const [evento, setEvento] = useState<Evento | null>(null);
   const [schedule, setSchedule] = useState<PublicBlock[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -147,6 +149,21 @@ export default function PublicEscala() {
         })),
       }));
 
+      // Evento vinculado (nome/data) para o cabeçalho — não bloqueia a escala.
+      try {
+        const eventoId = await apiGet<string | null>(
+          `/api/public/departments/${encodeURIComponent(dept.id)}/links`
+        );
+        if (!cancelled && eventoId) {
+          const eventoData = await apiGet<Evento | null>(
+            `/api/public/eventos?id=${encodeURIComponent(eventoId)}`
+          );
+          if (!cancelled && eventoData?.tipo) setEvento(eventoData);
+        }
+      } catch {
+        // Sem evento vinculado — cabeçalho segue só com o departamento.
+      }
+
       setDepartment(dept);
       setSchedule(grouped);
       setLoading(false);
@@ -198,6 +215,17 @@ export default function PublicEscala() {
           <p className="ef-lead mt-2">
             Departamento <span className="font-semibold text-[var(--ef-text-2)]">{department?.name}</span>
           </p>
+          {evento && (
+            <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-sm text-[var(--ef-muted)]">
+              <span className="font-medium text-[var(--ef-text-2)]">{formatEventoNome(evento)}</span>
+              {formatEventoDate(evento) && (
+                <span className="text-xs">
+                  <i className="fi fi-rr-calendar mr-1 text-[10px]" />
+                  {formatEventoDate(evento)}
+                </span>
+              )}
+            </p>
+          )}
         </div>
 
         {loadError && (
@@ -211,6 +239,7 @@ export default function PublicEscala() {
             const blocks = schedule.filter((block) => block.day === day);
             if (blocks.length === 0) return null;
             const theme = dayTheme[day] || dayTheme["Sexta-feira"];
+            const dateLabel = eventDayDateLabel(day, evento?.data_evento);
             return (
               <section key={day}>
                 <h2
@@ -218,6 +247,9 @@ export default function PublicEscala() {
                   style={{ color: theme.color }}
                 >
                   {day}
+                  {dateLabel && (
+                    <span className="text-sm font-normal text-[var(--ef-muted)]"> - {dateLabel}</span>
+                  )}
                 </h2>
                 <div className="grid gap-3">
                   {blocks.map((block) => (

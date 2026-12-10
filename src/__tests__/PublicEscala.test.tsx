@@ -62,15 +62,19 @@ function renderAt(slug: string) {
   );
 }
 
-/** Responde GETs: departamento por slug e payload completo da escala. */
+/** Responde GETs: departamento por slug, evento vinculado e payload da escala. */
 function configure({
   department,
   scheduleError,
+  evento = null,
 }: {
   department: any;
   scheduleError?: unknown;
+  evento?: any;
 }) {
   mocks.apiGet.mockImplementation(async (path: string) => {
+    if (path.endsWith("/links")) return evento?.id ?? null;
+    if (path.startsWith("/api/public/eventos")) return evento;
     if (path.endsWith("/schedule")) {
       if (scheduleError) throw scheduleError;
       return {
@@ -117,6 +121,39 @@ describe("PublicEscala", () => {
     });
     expect(mocks.apiGet).toHaveBeenCalledWith("/api/public/departments/indicadores");
     expect(mocks.apiGet).toHaveBeenCalledWith("/api/public/departments/d-1/schedule");
+  });
+
+  it("mostra Escala Geral > Departamento > evento e a data de cada dia", async () => {
+    configure({
+      department: { id: "d-1", name: "Batismo" },
+      evento: {
+        id: "ev-1",
+        tipo: "congresso_regional",
+        estado: "SP",
+        cidade: "São Paulo",
+        circuito: "114 / 119 / 184",
+        data_evento: "2027-07-23",
+      },
+    });
+    renderAt("batismo");
+
+    await waitFor(() => {
+      expect(screen.getByText("Escala Geral")).toBeDefined();
+      expect(screen.getByText(/Departamento/)).toBeDefined();
+      expect(
+        screen.getByText("Congresso Regional São Paulo SP (114 / 119 / 184) 2027")
+      ).toBeDefined();
+    });
+
+    // Ordem do cabeçalho: Escala Geral > Departamento > evento.
+    const text = document.body.textContent || "";
+    expect(text.indexOf("Escala Geral")).toBeLessThan(text.indexOf("Departamento"));
+    expect(text.indexOf("Departamento")).toBeLessThan(text.indexOf("Congresso Regional"));
+
+    // Cabeçalho mostra a data do evento; cada dia mostra a sua data.
+    expect(screen.getByText("23/07/2027")).toBeDefined();
+    expect(screen.getByText(/Sexta-feira/).textContent).toContain("23/07/2027");
+    expect(screen.getByText(/Sábado/).textContent).toContain("24/07/2027");
   });
 
   it("ordena Manhã antes de Tarde e exibe o dia das assembleias", async () => {

@@ -1,8 +1,14 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import { apiGet, apiPost, ApiError } from "../services/api";
-import { getAvailabilitySlots, isAssembleiaType } from "../utils/helpers";
-import type { DepartmentRef, EventoTipo } from "../types";
+import {
+  formatEventoDate,
+  formatEventoNome,
+  getAvailabilitySlots,
+  isAssembleiaType,
+} from "../utils/helpers";
+import { capitalizeFirst } from "../utils/text";
+import type { DepartmentRef, Evento } from "../types";
 
 function formatPhone(value: string): string {
   const digits = value.replace(/\D/g, "").slice(0, 14);
@@ -38,7 +44,7 @@ interface DeptRef extends Pick<DepartmentRef, "id" | "name"> {}
 export default function PublicCadastro() {
   const { slug } = useParams<{ slug: string }>();
   const [department, setDepartment] = useState<DeptRef | null>(null);
-  const [eventoTipo, setEventoTipo] = useState<EventoTipo | null>(null);
+  const [evento, setEvento] = useState<Evento | null>(null);
   const [loadingDept, setLoadingDept] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
@@ -50,6 +56,7 @@ export default function PublicCadastro() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
 
+  const eventoTipo = evento?.tipo ?? null;
   const slots = getAvailabilitySlots(eventoTipo);
   const assembleia = isAssembleiaType(eventoTipo);
 
@@ -83,10 +90,10 @@ export default function PublicCadastro() {
             `/api/public/departments/${encodeURIComponent(data.id)}/links`
           );
           if (!cancelled && eventoId) {
-            const evento = await apiGet<{ tipo?: EventoTipo } | null>(
+            const eventoData = await apiGet<Evento | null>(
               `/api/public/eventos?id=${encodeURIComponent(eventoId)}`
             );
-            if (!cancelled && evento?.tipo) setEventoTipo(evento.tipo);
+            if (!cancelled && eventoData?.tipo) setEvento(eventoData);
           }
         } catch {
           // Sem tipo de evento — slots caindo no padrão.
@@ -117,8 +124,8 @@ export default function PublicCadastro() {
     e.preventDefault();
     if (!department) return;
 
-    const trimmedName = sanitizeInput(name);
-    const trimmedCongregation = sanitizeInput(congregation);
+    const trimmedName = capitalizeFirst(sanitizeInput(name));
+    const trimmedCongregation = capitalizeFirst(sanitizeInput(congregation));
     const trimmedPhone = phone.trim();
 
     if (!trimmedName || !trimmedCongregation || !trimmedPhone) {
@@ -217,8 +224,23 @@ export default function PublicCadastro() {
           </div>
           <h1 className="ef-h1 mt-4">Seja um Voluntário</h1>
           <p className="ef-lead mt-2">
-            Cadastre-se para ajudar no departamento{" "}
+            Você foi convidado para ajudar no departamento{" "}
             <span className="font-semibold text-[var(--ef-text-2)]">{department.name}</span>
+            {evento && (
+              <>
+                {" "}do{" "}
+                <span className="font-semibold text-[var(--ef-text-2)]">{formatEventoNome(evento)}</span>
+              </>
+            )}
+          </p>
+          {evento && formatEventoDate(evento) && (
+            <p className="mt-1 flex items-center justify-center text-xs text-[var(--ef-muted)]">
+              <i className="fi fi-rr-calendar mr-1 text-[10px]" />
+              {formatEventoDate(evento)}
+            </p>
+          )}
+          <p className="mt-2 text-sm text-[var(--ef-text-2)]">
+            Cadastre-se abaixo para receber a escala da sua designação.
           </p>
         </div>
 
@@ -232,7 +254,7 @@ export default function PublicCadastro() {
                 id="pub-name"
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => setName(capitalizeFirst(e.target.value))}
                 placeholder="Seu nome"
                 className="ef-input"
               />
@@ -246,7 +268,7 @@ export default function PublicCadastro() {
                 id="pub-congregation"
                 type="text"
                 value={congregation}
-                onChange={(e) => setCongregation(e.target.value)}
+                onChange={(e) => setCongregation(capitalizeFirst(e.target.value))}
                 placeholder="Nome da congregação"
                 className="ef-input"
               />
@@ -269,7 +291,9 @@ export default function PublicCadastro() {
             <div>
               <span className="ef-label">Disponibilidade</span>
               <p className="text-xs text-[var(--ef-muted)]">
-                Selecione {assembleia ? "Manhã e/ou Tarde" : "os turnos em que você pode ajudar"}
+                {assembleia
+                  ? "Você pode selecionar um ou os dois períodos"
+                  : "Selecione os turnos em que você pode ajudar"}
               </p>
               {assembleia ? (
                 <div className="mt-3 flex gap-3">

@@ -11,6 +11,7 @@ import {
 } from "../services/departmentService";
 import { linkDepartmentToEvento } from "../services/eventService";
 import { formatEventoNome, formatEventoDate } from "../utils/helpers";
+import { capitalizeFirst } from "../utils/text";
 import ConfirmModal from "../components/ConfirmModal";
 import { Skeleton, SkeletonStat } from "../components/Skeleton";
 import {
@@ -454,7 +455,7 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
   }
 
   async function handleCreateDepartment() {
-    const name = newDeptName.trim();
+    const name = capitalizeFirst(newDeptName.trim());
     if (!name || !user?.id) return;
     setCreatingDept(true);
     try {
@@ -536,8 +537,7 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
             />
 
             <DepartmentSection
-              title="Disponíveis"
-              description="Ninguém assumiu ainda — clique para assumir a coordenação."
+              title="Departamentos Disponíveis"
               departments={grouped.available}
               variant="available"
               disabled={claiming}
@@ -594,7 +594,7 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
                 id="new-dept-name"
                 type="text"
                 value={newDeptName}
-                onChange={(e) => setNewDeptName(e.target.value)}
+                onChange={(e) => setNewDeptName(capitalizeFirst(e.target.value))}
                 placeholder="Ex: Limpeza, Estacionamento..."
                 className="ef-input mt-3"
                 autoFocus
