@@ -67,10 +67,12 @@ function configure({
   department,
   scheduleError,
   evento = null,
+  blocks = scheduleBlocks,
 }: {
   department: any;
   scheduleError?: unknown;
   evento?: any;
+  blocks?: any[];
 }) {
   mocks.apiGet.mockImplementation(async (path: string) => {
     if (path.endsWith("/links")) return evento?.id ?? null;
@@ -78,7 +80,7 @@ function configure({
     if (path.endsWith("/schedule")) {
       if (scheduleError) throw scheduleError;
       return {
-        blocks: scheduleBlocks,
+        blocks,
         shifts,
         assignments: shiftVolunteers,
         volunteers,
@@ -154,6 +156,27 @@ describe("PublicEscala", () => {
     expect(screen.getByText("23/07/2027")).toBeDefined();
     expect(screen.getByText(/Sexta-feira/).textContent).toContain("23/07/2027");
     expect(screen.getByText(/Sábado/).textContent).toContain("24/07/2027");
+  });
+
+  it("em assembleia, troca 'Dia do Evento' pelo dia da semana do evento", async () => {
+    configure({
+      department: { id: "d-1", name: "Batismo" },
+      evento: {
+        id: "ev-1",
+        tipo: "assembleia_circuito",
+        circuito: "PB-008 B",
+        data_evento: "2027-01-23",
+      },
+      blocks: [{ id: "b-1", day: "Dia do Evento", period: "Manhã", department_id: "d-1" }],
+    });
+
+    renderAt("batismo");
+
+    await waitFor(() => {
+      expect(screen.queryByText("Dia do Evento")).toBeNull();
+      expect(screen.getByText("Sábado")).toBeDefined();
+      expect(screen.getByText("23/01/2027")).toBeDefined();
+    });
   });
 
   it("ordena Manhã antes de Tarde e exibe o dia das assembleias", async () => {

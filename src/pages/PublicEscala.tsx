@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { apiGet, ApiError } from "../services/api";
 import { dayTheme, formatEventoDate, formatEventoNome, isShiftHappeningNow, sortScheduleBlocks, sortShifts } from "../utils/helpers";
-import { eventDayDateLabel } from "../utils/date";
+import { eventDayDateLabel, weekdayNameFromIso } from "../utils/date";
 import { LiveNowBadge } from "../components/UI";
 import type { DepartmentRef, Evento } from "../types";
 
@@ -238,7 +238,10 @@ export default function PublicEscala() {
           {days.map((day): ReactNode => {
             const blocks = schedule.filter((block) => block.day === day);
             if (blocks.length === 0) return null;
-            const theme = dayTheme[day] || dayTheme["Sexta-feira"];
+            // Assembleias usam "Dia do Evento"; mostramos o dia da semana real.
+            const dayLabel =
+              day === "Dia do Evento" ? weekdayNameFromIso(evento?.data_evento) || day : day;
+            const theme = dayTheme[dayLabel] || dayTheme[day] || dayTheme["Sexta-feira"];
             const dateLabel = eventDayDateLabel(day, evento?.data_evento);
             return (
               <section key={day}>
@@ -246,7 +249,7 @@ export default function PublicEscala() {
                   className="mb-3 text-lg font-bold tracking-tight"
                   style={{ color: theme.color }}
                 >
-                  {day}
+                  {dayLabel}
                   {dateLabel && (
                     <span className="text-sm font-normal text-[var(--ef-muted)]"> - {dateLabel}</span>
                   )}

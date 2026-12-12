@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import DateFieldBR from "../components/DateFieldBR";
-import { brDateToIso, eventDayDateLabel, isoToBrDate, maskDateBr } from "../utils/date";
+import { brDateToIso, eventDayDateLabel, isoToBrDate, maskDateBr, weekdayNameFromIso } from "../utils/date";
 
 /** Wrapper controlado: o pai guarda o ISO, como no EventSelector. */
 function Controlled({ initial = "" }: { initial?: string }) {
@@ -72,6 +72,21 @@ describe("DateFieldBR", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Abrir calendário" }));
     expect(showPicker).toHaveBeenCalled();
+  });
+});
+
+describe("weekdayNameFromIso", () => {
+  it("devolve o dia da semana em pt-BR capitalizado", () => {
+    expect(weekdayNameFromIso("2027-01-23")).toBe("Sábado");
+    expect(weekdayNameFromIso("2027-01-24")).toBe("Domingo");
+    expect(weekdayNameFromIso("2027-01-22")).toBe("Sexta-feira");
+    expect(weekdayNameFromIso("2027-01-18")).toBe("Segunda-feira");
+  });
+
+  it("devolve vazio sem data", () => {
+    expect(weekdayNameFromIso(null)).toBe("");
+    expect(weekdayNameFromIso("")).toBe("");
+    expect(weekdayNameFromIso("data-invalida")).toBe("");
   });
 });
 

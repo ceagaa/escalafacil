@@ -3,6 +3,8 @@
  * API ('YYYY-MM-DD') e vice-versa.
  */
 
+import { capitalizeFirst } from "./text";
+
 /** ISO 'YYYY-MM-DD' → 'dd/mm/aaaa'. Valores fora do padrão viram "". */
 export function isoToBrDate(iso?: string | null): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? "");
@@ -38,6 +40,14 @@ const CONGRESS_DAY_OFFSET: Record<string, number> = {
   "Sábado": 1,
   "Domingo": 2,
 };
+
+/** Nome do dia da semana em pt-BR para uma data ISO (ex.: '2027-01-23' → 'Sábado'). */
+export function weekdayNameFromIso(iso?: string | null): string {
+  if (!iso) return "";
+  const date = new Date(iso + "T12:00:00");
+  if (Number.isNaN(date.getTime())) return "";
+  return capitalizeFirst(date.toLocaleDateString("pt-BR", { weekday: "long" }));
+}
 
 /**
  * Data (dd/mm/aaaa) de um dia da programação, calculada a partir da data do
