@@ -100,7 +100,7 @@ export default function PublicCadastro() {
         document.title = `Seja Voluntário — ${data.name}`;
         setMetaTag("og:title", `Seja Voluntário — ${data.name}`);
         setMetaTag("og:description", `Cadastre-se como voluntário no departamento ${data.name}. Participação em escalas de eventos sazonais.`);
-        setMetaTag("og:image", window.location.origin + "/favicon.png");
+        setMetaTag("og:image", window.location.origin + "/og-image.png");
         setMetaTag("og:url", window.location.href);
 
         // Evento mais recente vinculado ao departamento (para as opções de
