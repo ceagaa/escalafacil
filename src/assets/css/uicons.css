@@ -75,6 +75,11 @@ span[class*=" fi-brands-"]:before {
 .fi-rr-settings:before { content: "\f163"; }
 .fi-rr-sign-out-alt:before { content: "\f1b3"; }
 .fi-rr-trash:before { content: "\f463"; }
+.fi-rr-exclamation:before { content: "\e7ac"; }
+.fi-rr-exchange:before { content: "\e7a9"; }
+.fi-rr-info:before { content: "\eb10"; }
+.fi-rr-link:before { content: "\ec21"; }
+.fi-rr-palette:before { content: "\ee59"; }
 .fi-rr-triangle-warning:before { content: "\f488"; }
 .fi-rr-user-add:before { content: "\f4fa"; }
 .fi-rr-users:before { content: "\f554"; }

@@ -1,0 +1,357 @@
+<!DOCTYPE html><html lang="pt-BR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voluntários — EscalaFácil</title>
+  <link rel="icon" type="image/png" href="../../uploads/favicon-4793bf.png">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#064E3B',
+        'on-success-container': '#A7F3D0',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'warning-container': '#78350F',
+        'on-warning-container': '#FDE68A',
+        'light-primary': '#0F766E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F766E',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#115E59',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCFBF1',
+        'light-on-secondary-container': '#042F2E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FCF8FF',
+        'light-on-background': '#1B1B24',
+        'light-surface': '#FCF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F2FF',
+        'light-surface-container': '#F0ECF9',
+        'light-surface-container-high': '#EAE6F4',
+        'light-surface-container-highest': '#E4E1EE',
+        'light-on-surface': '#1B1B24',
+        'light-on-surface-variant': '#464555',
+        'light-outline': '#777587',
+        'light-outline-variant': '#C7C4D8',
+        'dark-primary': '#5EEAD4',
+        'dark-on-primary': '#042F2E',
+        'dark-primary-container': '#0F766E',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#5EEAD4',
+        'dark-on-secondary': '#042F2E',
+        'dark-secondary-container': '#134E4A',
+        'dark-on-secondary-container': '#CCFBF1',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0E0D16',
+        'dark-on-background': '#E4E1EE',
+        'dark-surface': '#13121B',
+        'dark-surface-container-lowest': '#0E0D16',
+        'dark-surface-container-low': '#1B1B24',
+        'dark-surface-container': '#1F1F28',
+        'dark-surface-container-high': '#2A2933',
+        'dark-surface-container-highest': '#35343E',
+        'dark-on-surface': '#E4E1EE',
+        'dark-on-surface-variant': '#ACAAB6',
+        'dark-outline': '#918FA1',
+        'dark-outline-variant': '#302F39',
+      },
+      borderRadius: {
+        'sm': '10px',
+        'DEFAULT': '14px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Shared Shell Header -->
+    <header class="sticky top-0 z-20 bg-dark-background/95 backdrop-blur-sm border-b border-dark-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs min-w-0">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface leading-tight">Voluntários</h1>
+        <button type="button" class="inline-flex items-center gap-gutter-xs text-left text-dark-on-surface-variant hover:text-dark-on-surface">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm truncate">Congresso SP 2027 · <strong class="text-dark-primary font-semibold">Batismo</strong></span>
+          <span class="material-symbols-outlined text-[16px] text-dark-primary shrink-0">expand_more</span>
+        </button>
+      </div>
+      <div class="relative shrink-0">
+        <button type="button" onclick="toggleVolKebab(&#39;menu-perfil-popover&#39;, event)" aria-label="Meu perfil" class="w-10 h-10 rounded-full bg-dark-secondary-container text-dark-on-secondary-container flex items-center justify-center shrink-0">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">CH</span>
+        </button>
+        <div id="menu-perfil-popover" data-component-id="menu-popover" data-component-type="menu" data-component-variant="popover" role="menu" hidden onclick="event.stopPropagation()" class="absolute right-0 top-12 z-40 w-72 rounded-md bg-dark-surface-container-high border border-dark-outline-variant p-gutter-xs flex flex-col gap-gutter-xs shadow-lg">
+          <div class="px-gutter-md py-gutter-sm flex items-center gap-gutter-md border-b border-dark-outline-variant">
+            <div class="w-10 h-10 rounded-full bg-dark-secondary-container text-dark-on-secondary-container flex items-center justify-center shrink-0">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">CH</span>
+            </div>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-dark-on-surface truncate">Carlos Henrique</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">admin@2swebtech.com.br</span>
+            </div>
+          </div>
+          <a href="../meu-perfil/MeuPerfil.html" role="menuitem" class="w-full min-h-[44px] rounded-sm px-gutter-md py-gutter-sm flex items-center gap-gutter-md text-dark-on-surface hover:bg-dark-surface-container-highest transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant">person</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Perfil</span>
+          </a>
+          <a href="../configuracoes-aparencia/Aparencia.html" role="menuitem" class="w-full min-h-[44px] rounded-sm px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md text-dark-on-surface hover:bg-dark-surface-container-highest transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant">contrast</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Tema</span>
+            </span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Automático</span>
+          </a>
+          <div class="h-px bg-dark-outline-variant my-gutter-xs"></div>
+          <a href="../login/Login.html" role="menuitem" class="w-full min-h-[44px] rounded-sm px-gutter-md py-gutter-sm flex items-center gap-gutter-md text-left text-dark-error hover:bg-dark-error-container/20 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">logout</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Sair</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin py-gutter-lg pb-36 flex flex-col gap-gutter-lg">
+
+      <!-- Segmented Tabs -->
+      <div role="tablist" aria-label="Status dos voluntários" class="grid grid-cols-2 p-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant">
+        <button role="tab" aria-selected="true" class="rounded-full bg-dark-surface-container-highest text-dark-on-surface py-gutter-sm px-gutter-md font-label text-label-lg flex items-center justify-center gap-gutter-sm">
+          <span data-design-text-token="label-lg">Ativos</span>
+          <span class="rounded-full bg-dark-secondary-container text-dark-on-secondary-container px-gutter-sm py-0.5 text-label-sm font-label tabular-nums">2</span>
+        </button>
+        <button role="tab" aria-selected="false" class="rounded-full text-dark-on-surface-variant py-gutter-sm px-gutter-md font-label text-label-lg flex items-center justify-center gap-gutter-sm hover:text-dark-on-surface">
+          <span data-design-text-token="label-lg">Fila de aprovação</span>
+          <span class="rounded-full bg-dark-surface-container-high text-dark-on-surface-variant px-gutter-sm py-0.5 text-label-sm font-label tabular-nums">0</span>
+        </button>
+      </div>
+
+      <!-- Compact Search + Filter Row -->
+      <div class="flex items-center gap-gutter-sm">
+        <div class="relative flex-1 flex items-center">
+          <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant absolute left-gutter-md pointer-events-none">search</span>
+          <input type="search" placeholder="Buscar por nome ou congregação..." class="w-full rounded bg-dark-surface-container border border-dark-outline-variant pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:outline-none focus:border-dark-primary focus:ring-1 focus:ring-dark-primary">
+        </div>
+        <button type="button" aria-label="Filtrar voluntários" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant px-gutter-md py-gutter-sm text-dark-on-surface hover:bg-dark-surface-container-high shrink-0">
+          <span class="material-symbols-outlined text-[20px]">tune</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Filtros</span>
+        </button>
+      </div>
+
+      <!-- Volunteer List -->
+      <section class="flex flex-col gap-gutter-sm">
+        <!-- Row 1 -->
+        <article class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-start gap-gutter-md min-w-0">
+            <div class="w-10 h-10 rounded-full bg-dark-secondary-container text-dark-on-secondary-container flex items-center justify-center shrink-0">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">SO</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <div class="flex items-center gap-gutter-xs">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Sabrina Oliveira</h2>
+                <span class="material-symbols-outlined text-[16px] text-success shrink-0">chat</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Congregação Bancários</p>
+              <div class="flex flex-wrap gap-gutter-xs pt-gutter-xs">
+                <span class="rounded-sm bg-dark-surface-container px-gutter-sm py-0.5 text-label-sm font-label text-dark-on-surface-variant">Sex M</span>
+                <span class="rounded-sm bg-dark-surface-container px-gutter-sm py-0.5 text-label-sm font-label text-dark-on-surface-variant">Sáb M</span>
+                <span class="rounded-sm bg-dark-surface-container px-gutter-sm py-0.5 text-label-sm font-label text-dark-on-surface-variant">Dom M</span>
+              </div>
+            </div>
+          </div>
+          <div class="relative shrink-0">
+            <button type="button" onclick="toggleVolKebab(&#39;kebab-vol-1&#39;, event)" aria-label="Ações para Sabrina Oliveira" class="w-9 h-9 rounded-full flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]">more_vert</span>
+            </button>
+            <div id="kebab-vol-1" data-component-id="menu-kebab" data-component-type="menu" data-component-variant="kebab" role="menu" hidden class="absolute right-0 top-10 z-30 w-44 rounded-md bg-dark-surface-container-high border border-dark-outline-variant p-gutter-xs flex flex-col gap-gutter-xs shadow-lg">
+              <button type="button" role="menuitem" class="w-full min-h-[44px] rounded-sm px-gutter-md py-gutter-sm flex items-center gap-gutter-md text-left text-dark-on-surface hover:bg-dark-surface-container-highest transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant">edit</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Editar</span>
+              </button>
+              <div class="h-px bg-dark-outline-variant my-gutter-xs"></div>
+              <button type="button" role="menuitem" class="w-full min-h-[44px] rounded-sm px-gutter-md py-gutter-sm flex items-center gap-gutter-md text-left text-dark-error hover:bg-dark-error-container/20 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]">delete</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Excluir</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Row 2 -->
+        <article class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-start gap-gutter-md min-w-0">
+            <div class="w-10 h-10 rounded-full bg-dark-secondary-container text-dark-on-secondary-container flex items-center justify-center shrink-0">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">CH</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <div class="flex items-center gap-gutter-xs">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Carlos Henrique</h2>
+                <span class="material-symbols-outlined text-[16px] text-success shrink-0">chat</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Congregação Centro</p>
+              <div class="flex flex-wrap gap-gutter-xs pt-gutter-xs">
+                <span class="rounded-sm bg-dark-surface-container px-gutter-sm py-0.5 text-label-sm font-label text-dark-on-surface-variant">Sex M/T</span>
+                <span class="rounded-sm bg-dark-surface-container px-gutter-sm py-0.5 text-label-sm font-label text-dark-on-surface-variant">Sáb M</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" aria-label="Ações para Carlos Henrique" class="text-dark-on-surface-variant hover:text-dark-on-surface p-gutter-xs shrink-0">
+            <span class="material-symbols-outlined text-[20px]">more_vert</span>
+          </button>
+        </article>
+      </section>
+    </main>
+
+    <!-- Extended FAB: Novo voluntário -->
+    <div class="fixed bottom-20 inset-x-0 z-30 max-w-md mx-auto px-page-margin pointer-events-none">
+      <a href="../voluntarios-novo/NovoVoluntario.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="pointer-events-auto w-full min-h-[48px] flex items-center justify-center gap-gutter-sm rounded-full bg-dark-primary-container text-dark-on-primary-container px-gutter-lg py-gutter-sm font-label text-label-lg shadow-xl hover:opacity-95 transition-opacity duration-state-change">
+        <span class="material-symbols-outlined text-[20px]">person_add</span>
+        <span data-design-text-token="label-lg">Novo voluntário</span>
+      </a>
+    </div>
+
+    <!-- Mais Options Bottom Sheet Modal -->
+    <div id="menu-mais-sheet" role="dialog" aria-modal="true" aria-label="Mais opções" hidden onclick="this.hidden = true" class="fixed inset-0 z-40 max-w-md mx-auto bg-dark-background/70 backdrop-blur-sm flex flex-col justify-end">
+      <div onclick="event.stopPropagation()" class="w-full rounded-t-xl bg-dark-surface-container-high border-t border-x border-dark-outline-variant px-gutter-lg pt-gutter-md pb-gutter-xl shadow-2xl flex flex-col gap-gutter-md">
+        <button type="button" onclick="document.getElementById(&#39;menu-mais-sheet&#39;).hidden = true" aria-label="Deslizar para fechar" class="w-full py-gutter-xs flex justify-center">
+          <span class="w-10 h-1 rounded-full bg-dark-outline-variant"></span>
+        </button>
+        <div class="px-gutter-sm flex items-center justify-between gap-gutter-md">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Mais opções</span>
+          <button type="button" onclick="document.getElementById(&#39;menu-mais-sheet&#39;).hidden = true" class="px-gutter-sm py-gutter-xs rounded-full text-body-sm font-body text-dark-on-surface-variant hover:text-dark-on-surface">Fechar</button>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="px-gutter-sm pt-gutter-xs font-label text-label-sm uppercase tracking-wider text-dark-on-surface-variant">Gestão</span>
+          <a href="../meus-departamentos/MeusDepartamentos.html" class="w-full min-h-[48px] rounded-sm px-gutter-sm py-gutter-sm flex items-center gap-gutter-md text-dark-on-surface hover:bg-dark-surface-container-highest transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant">apartment</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Meus departamentos</span>
+          </a>
+          <a href="../departamentos/Departamentos.html" class="w-full min-h-[48px] rounded-sm px-gutter-sm py-gutter-sm flex items-center gap-gutter-md text-dark-on-surface hover:bg-dark-surface-container-highest transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant">grid_view</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Departamentos</span>
+          </a>
+          <a href="../configuracoes/Configuracoes.html" class="w-full min-h-[48px] rounded-sm px-gutter-sm py-gutter-sm flex items-center gap-gutter-md text-dark-on-surface hover:bg-dark-surface-container-highest transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant">settings</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Configurações</span>
+          </a>
+          <div class="h-px bg-dark-outline-variant my-gutter-xs"></div>
+          <a href="../eventos/Eventos.html" class="w-full min-h-[48px] rounded-sm px-gutter-sm py-gutter-sm flex items-center gap-gutter-md text-dark-on-surface hover:bg-dark-surface-container-highest transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-dark-on-surface-variant">swap_horiz</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Trocar evento</span>
+          </a>
+          <a href="../login/Login.html" class="w-full min-h-[48px] rounded-sm px-gutter-sm py-gutter-sm flex items-center gap-gutter-md text-dark-error hover:bg-dark-error-container/20 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">logout</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Sair</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shared Bottom Navigation -->
+    <nav aria-label="Navegação principal" class="fixed bottom-0 inset-x-0 z-30 max-w-md mx-auto bg-dark-surface/95 backdrop-blur-md border-t border-dark-outline-variant px-gutter-md py-gutter-sm">
+      <div class="grid grid-cols-4 gap-gutter-xs">
+        <a href="../resumo/Resumo.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface">
+          <div class="px-gutter-md py-0.5 rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">home</span>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Resumo</span>
+        </a>
+        <a href="../escala/Escala.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface">
+          <div class="px-gutter-md py-0.5 rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Escala</span>
+        </a>
+        <a href="../voluntarios/Voluntarios.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded text-dark-primary">
+          <div class="px-gutter-md py-0.5 rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">group</span>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Voluntários</span>
+        </a>
+        <button type="button" onclick="toggleVolKebab(&#39;menu-mais-sheet&#39;, event)" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded text-dark-on-surface-variant hover:text-dark-on-surface">
+          <div class="px-gutter-md py-0.5 rounded-full flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">grid_view</span>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Mais</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    function toggleVolKebab(id, e) {
+      e.stopPropagation();
+      const menu = document.getElementById(id);
+      const wasHidden = menu ? menu.hidden : true;
+      document.querySelectorAll('[role="menu"], #menu-mais-sheet').forEach(m => { m.hidden = true; });
+      if (menu) menu.hidden = !wasHidden;
+    }
+    document.addEventListener('click', () => {
+      document.querySelectorAll('[role="menu"], #menu-mais-sheet').forEach(m => { m.hidden = true; });
+    });
+  </script>
+
+
+</body></html>

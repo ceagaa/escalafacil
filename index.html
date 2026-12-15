@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#A43D3B" />
+    <meta name="theme-color" content="#0F766E" />
     <meta name="description" content="EscalaFácil - Gerenciamento de escalas, voluntários e departamentos para eventos sazonais." />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn-uicons.flaticon.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com https://cdn-uicons.flaticon.com; img-src 'self' data: blob: https://accounts.google.com; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://cdn-uicons.flaticon.com https://servicodados.ibge.gov.br https://accounts.google.com https://www.googleapis.com; frame-src https://accounts.google.com; base-uri 'self'; form-action 'self'" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -23,7 +23,7 @@
         document.documentElement.classList.toggle("dark", theme === "dark");
         document.querySelector('meta[name="theme-color"]')?.setAttribute(
           "content",
-          theme === "dark" ? "#171717" : "#A43D3B"
+          theme === "dark" ? "#0E0D16" : "#0F766E"
         );
       } catch (error) {
         console.warn("Não foi possível carregar a preferência de tema.", error);
@@ -35,7 +35,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="dns-prefetch" href="https://cdn-uicons.flaticon.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <!-- Design system: Wix Madefor Display (títulos/KPIs), Instrument Sans (corpo),
+         Source Code Pro (códigos e links tabulares) -->
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500&family=Wix+Madefor+Display:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 
   </head>
   <body>

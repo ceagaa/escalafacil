@@ -1,5 +1,4 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { hexToRgba, STAT_ICON_PATHS, dayTheme } from "../utils/helpers";
 
 interface CardProps {
   children?: ReactNode;
@@ -48,33 +47,15 @@ export function Button({ children, variant = "primary", square = false, classNam
   );
 }
 
-interface IconButtonProps {
-  label: string;
-  iconClass: string;
-  onClick?: () => void;
-}
-
-export function IconButton({ label, iconClass, onClick }: IconButtonProps) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--ef-faint)] transition hover:bg-[var(--ef-hover)] hover:text-[var(--ef-text-2)]"
-    >
-      <i className={iconClass} />
-    </button>
-  );
-}
-
 interface ModalProps {
   title: ReactNode;
   children?: ReactNode;
   onClose: () => void;
+  /** Repasse o `closing` de useModalDismiss para animar a saída (classe `is-closing`). */
+  closing?: boolean;
 }
 
-export function Modal({ title, children, onClose }: ModalProps) {
+export function Modal({ title, children, onClose, closing = false }: ModalProps) {
   const titleId = useRef(`modal-title-${Math.random().toString(36).slice(2, 8)}`).current;
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
@@ -94,14 +75,14 @@ export function Modal({ title, children, onClose }: ModalProps) {
   }, [onClose]);
 
   return (
-    <div className="ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div className={`ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4${closing ? " is-closing" : ""}`}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="ef-modal-panel w-full max-w-lg p-5 outline-none md:p-6"
+        className={`ef-modal-panel w-full max-w-lg p-5 outline-none md:p-6${closing ? " is-closing" : ""}`}
       >
         <div className="flex items-center justify-between gap-4">
           <h3 id={titleId} className="ef-h2">{title}</h3>
@@ -111,7 +92,7 @@ export function Modal({ title, children, onClose }: ModalProps) {
             aria-label="Fechar"
             className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--ef-hover)] text-[var(--ef-muted)] transition hover:text-[var(--ef-text)]"
           >
-            ×
+            <i className="fi fi-rr-cross text-sm" aria-hidden="true" />
           </button>
         </div>
         <div className="mt-4">{children}</div>
@@ -167,57 +148,6 @@ export function Select({ label, value, onChange, options }: SelectProps) {
   );
 }
 
-
-export function StatSvgIcon({ name }: { name: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-5 w-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={STAT_ICON_PATHS[name] || STAT_ICON_PATHS.clock} />
-    </svg>
-  );
-}
-
-interface StatProps {
-  icon: string;
-  label: ReactNode;
-  value: ReactNode;
-  detail?: ReactNode;
-  day: string;
-}
-
-export function Stat({ icon, label, value, detail, day }: StatProps) {
-  const theme = dayTheme[day] || dayTheme["Sexta-feira"];
-  const iconBackground = hexToRgba(theme.color, 0.12);
-
-  return (
-    <Card className="ap-stat-card relative w-[230px] shrink-0 p-6 md:w-auto md:p-7">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-[13px] font-semibold leading-none text-[var(--ef-muted)]">{label}</p>
-          <div
-            className="ap-stat-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-            style={{ backgroundColor: iconBackground, color: theme.color }}
-          >
-            <StatSvgIcon name={icon} />
-          </div>
-        </div>
-        <div>
-          <p className="text-[30px] font-bold leading-none tracking-tight text-[var(--ef-text)] md:text-[34px]">{value}</p>
-          <p className="mt-3 text-xs leading-snug text-[var(--ef-faint)] md:text-[13px]">{detail}</p>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
 interface LiveNowBadgeProps {
   color: string;
   backgroundColor: string;
@@ -241,22 +171,5 @@ export function LiveNowBadge({ color, backgroundColor }: LiveNowBadgeProps) {
       </span>
       AGORA
     </span>
-  );
-}
-
-interface DayBadgeProps {
-  day: string;
-  period: string;
-}
-
-export function DayBadge({ day, period }: DayBadgeProps) {
-  const theme = dayTheme[day] || dayTheme["Sexta-feira"];
-  return (
-    <div className="flex flex-col gap-1 leading-none">
-      <span className="text-[16px] font-semibold" style={{ color: theme.color }}>
-        {day}
-      </span>
-      <span className="text-[14px] font-medium text-[var(--ef-muted)]">{period}</span>
-    </div>
   );
 }
