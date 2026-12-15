@@ -4,7 +4,6 @@ import { AuthProvider, useAuth } from "../context/AuthContext";
 import { EventProvider, useEvent } from "../context/EventContext";
 
 const _mockUser = { id: "user-1", email: "test@example.com" };
-const mockProfile = { id: "user-1", name: "Test User", is_super_admin: false };
 const _mockDepts = [{ id: "dm-1", user_id: "user-1", department: { id: "dept-1", name: "Indicadores" } }];
 
 vi.mock("../services/api", () => {

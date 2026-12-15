@@ -163,18 +163,6 @@ export async function getScheduleBlocks(departmentId: string): Promise<DbSchedul
   }
 }
 
-export async function getShiftsByBlock(blockId: string, departmentId: string): Promise<DbShift[]> {
-  const base = dept(departmentId);
-  try {
-    const data = await apiGet<DbShift[]>(
-      `${base}/shifts?block_id=${encodeURIComponent(blockId)}`
-    );
-    return data ?? [];
-  } catch (error) {
-    throw new Error(sanitizeError(error, "fetch"));
-  }
-}
-
 export async function getAllShifts(departmentId: string): Promise<DbShift[]> {
   const base = dept(departmentId);
   try {

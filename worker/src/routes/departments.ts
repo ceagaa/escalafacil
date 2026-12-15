@@ -7,7 +7,7 @@
  */
 import { get, post, patch } from "../router";
 import { ApiError, json, mapRow, mapRows, readJson } from "../http";
-import { canUpdateDepartment, isCoordinator, requireCoordinator } from "../guards";
+import { canUpdateDepartment, isCoordinator } from "../guards";
 
 function slugify(name: string): string {
   return name

@@ -191,20 +191,3 @@ export async function linkDepartmentToEvento(eventoId: string, departmentId: str
     throw new Error(sanitizeError(error, "create"));
   }
 }
-
-/** Histórico de coordenação do departamento em outros eventos. */
-export async function getDepartmentHistory(departmentId: string, currentEventoId: string) {
-  try {
-    const data = await apiGet<Array<{ evento_id?: string | null; eventos?: unknown }>>(
-      `/api/departments/${encodeURIComponent(departmentId)}/history?evento_id=${encodeURIComponent(currentEventoId)}`
-    );
-    return Array.isArray(data) ? data : [];
-  } catch (error) {
-    throw new Error(sanitizeError(error, "fetch"));
-  }
-}
-
-export async function importVolunteersFromEvento(fromEventoId: string, departmentId: string) {
-  console.log("[importVolunteersFromEvento] Mock:", { fromEventoId, departmentId });
-  return { imported: 0, message: "Função de importação mockada. Será implementada posteriormente." };
-}
