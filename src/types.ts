@@ -98,6 +98,8 @@ export interface NavigationItem {
   iconClass: string;
   requiresDepartment?: boolean;
   coordinatorOnly?: boolean;
+  /** Agrupamento visual do menu lateral. */
+  group?: "painel" | "gestao";
 }
 
 export interface AvailabilitySlot {

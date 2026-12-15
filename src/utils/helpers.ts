@@ -418,18 +418,20 @@ export function formatCurrentDate(date: Date = new Date()): string {
 }
 
 export const navigationItems: NavigationItem[] = [
-  { path: "/", label: "Resumo", iconClass: "fi fi-rr-home" },
-  { path: "/programacao", label: "Escala", iconClass: "fi fi-rr-calendar-lines", requiresDepartment: true },
-  { path: "/voluntarios", label: "Voluntários", iconClass: "fi fi-rr-users", requiresDepartment: true },
+  { path: "/", label: "Resumo", iconClass: "fi fi-rr-home", group: "painel" },
+  { path: "/programacao", label: "Escala", iconClass: "fi fi-rr-calendar-lines", requiresDepartment: true, group: "painel" },
+  { path: "/voluntarios", label: "Voluntários", iconClass: "fi fi-rr-users", requiresDepartment: true, group: "painel" },
   {
     path: "/meus-departamentos",
     label: "Meus departamentos",
     iconClass: "fi fi-rr-building",
+    group: "gestao",
   },
   {
     path: "/departamentos",
     label: "Departamentos",
     iconClass: "fi fi-rr-apps",
+    group: "gestao",
   },
   {
     path: "/configuracoes",
@@ -437,6 +439,7 @@ export const navigationItems: NavigationItem[] = [
     iconClass: "fi fi-rr-settings",
     requiresDepartment: true,
     coordinatorOnly: true,
+    group: "gestao",
   },
 ];
 
@@ -500,27 +503,3 @@ export function formatEventoDate(evento?: Evento | null): string {
     year: "numeric",
   });
 }
-
-export function formatEventoSubtitle(evento?: Evento | null): string {
-  if (!evento) return "";
-  const parts: string[] = [];
-  if (evento.cidade && evento.estado) {
-    parts.push(`${evento.cidade}/${evento.estado}`);
-  } else if (evento.estado) {
-    parts.push(evento.estado);
-  }
-  if (evento.circuito) parts.push(evento.circuito);
-  return parts.join(" - ");
-}
-
-export function formatEventoFull(evento?: Evento | null): string {
-  if (!evento) return "";
-  const nome = formatEventoNome(evento);
-  const dateStr = formatEventoDate(evento);
-  return dateStr ? `${nome} - ${dateStr}` : nome;
-}
-
-export const STAT_ICON_PATHS: Record<string, string> = {
-  clock: "M12 8v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
-  users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
-};

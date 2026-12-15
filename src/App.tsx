@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo, lazy, Suspense, Component, type ReactNode, type FormEvent } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
+import { useState, useEffect, useMemo, useCallback, lazy, Suspense, Component, type ReactNode, type FormEvent } from "react";
+import { BrowserRouter, Routes, Route, Navigate, Link, useNavigate, useLocation } from "react-router-dom";
 import {
   initialSchedule,
   initialVolunteers,
@@ -14,6 +14,7 @@ import {
 } from "./utils/helpers";
 import { capitalizeFirst } from "./utils/text";
 import { useLocalStorage } from "./hooks/useLocalStorage";
+import { useModalDismiss } from "./hooks/useModalDismiss";
 import { useAuth } from "./context/AuthContext";
 import { useEvent } from "./context/EventContext";
 import {
@@ -50,10 +51,13 @@ const Programacao = lazy(() => import("./pages/Programacao"));
 const Voluntarios = lazy(() => import("./pages/Voluntarios"));
 const MeusDepartamentos = lazy(() => import("./pages/MeusDepartamentos"));
 const Configuracoes = lazy(() => import("./pages/Configuracoes"));
+const Aparencia = lazy(() => import("./pages/Aparencia"));
 const PublicCadastro = lazy(() => import("./pages/PublicCadastro"));
 const PublicEscala = lazy(() => import("./pages/PublicEscala"));
+const PoliticaPrivacidade = lazy(() => import("./pages/PoliticaPrivacidade"));
 const AllocateVolunteersModal = lazy(() => import("./components/AllocateVolunteersModal"));
 import BrandLogo from "./components/BrandLogo";
+import ActiveContextBar from "./components/ActiveContextBar";
 
 interface ErrorBoundaryProps {
   children?: ReactNode;
@@ -124,7 +128,22 @@ const ROUTE_TITLES: Record<string, string> = {
   "/meus-departamentos": "Meus departamentos",
   "/departamentos": "Departamentos",
   "/configuracoes": "Configurações",
+  "/configuracoes/aparencia": "Aparência",
 };
+
+/** Detalhe de subpágina: botão de voltar + subtítulo no header do shell. */
+const ROUTE_DETAIL: Record<string, { back: string; backLabel: string; subtitle: string }> = {
+  "/configuracoes/aparencia": {
+    back: "/configuracoes",
+    backLabel: "Configurações",
+    subtitle: "Preferências de exibição",
+  },
+};
+
+const NAV_GROUPS: { id: "painel" | "gestao"; label: string }[] = [
+  { id: "painel", label: "Painel" },
+  { id: "gestao", label: "Gestão" },
+];
 
 function AppLayout() {
   const navigate = useNavigate();
@@ -143,6 +162,13 @@ function AppLayout() {
   const [hasLoadedRemoteData, setHasLoadedRemoteData] = useState(false);
   const [showMobileMore, setShowMobileMore] = useState(false);
   const [allocateModal, setAllocateModal] = useState<AllocateModalState | null>(null);
+
+  // Saída padrão do bottom sheet "Mais opções": anima (120ms) antes de fechar.
+  const sheetDismiss = useModalDismiss();
+  const { dismiss: dismissSheet, closing: sheetClosing } = sheetDismiss;
+  const closeMobileMore = useCallback(() => {
+    void dismissSheet(() => setShowMobileMore(false));
+  }, [dismissSheet]);
 
   const departmentId = activeDepartment?.department?.id || activeDepartment?.id || null;
   const departmentName = activeDepartment?.department?.name || "";
@@ -501,16 +527,35 @@ function AppLayout() {
     }
   }, [eventoId, activeDepartment, selectDepartment]);
 
+  // Sheet "Mais opções": fecha com Escape e trava o scroll do fundo.
+  useEffect(() => {
+    if (!showMobileMore) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") closeMobileMore();
+    }
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showMobileMore, closeMobileMore]);
+
   const activeView = location.pathname;
   const routeTitle = ROUTE_TITLES[activeView] || "";
+  const routeDetail = ROUTE_DETAIL[activeView];
+  /** Marca o item de navegação também quando a rota atual é filha (ex.: /configuracoes/aparencia). */
+  const isNavItemActive = (path: string) =>
+    path === "/" ? activeView === "/" : activeView === path || activeView.startsWith(`${path}/`);
 
   function navTo(path: string) {
     navigate(path);
-    setShowMobileMore(false);
+    closeMobileMore();
   }
 
   const mobilePrimaryItems = visibleNavigationItems.slice(0, 3);
-  const hasActiveMoreItem = visibleNavigationItems.slice(3).some((item) => item.path === activeView);
+  const hasActiveMoreItem = visibleNavigationItems.slice(3).some((item) => isNavItemActive(item.path));
 
   if (eventLoading) {
     return (
@@ -559,47 +604,70 @@ function AppLayout() {
           <BrandLogo className="ap-brand-logo mb-6 h-14 w-[134px]" />
         </div>
 
-        <div className="mt-8 flex items-center gap-3 px-2">
-          <span className="ef-eyebrow">Menu</span>
-          <span className="h-px flex-1 border-t border-slate-200" />
-        </div>
-
-        <nav className="mt-4 space-y-1.5" aria-label="Navegação principal">
-          {visibleNavigationItems.map((item) => (
-            <button key={item.path} onClick={() => navTo(item.path)} aria-current={activeView === item.path ? "page" : undefined} className={`app-nav-button flex w-full items-center gap-3 transition ${activeView === item.path ? "is-active" : ""}`}>
-              <i className={item.iconClass} />
-              {item.label}
-            </button>
-          ))}
-        </nav>
+        {NAV_GROUPS.map((group) => {
+          const groupItems = visibleNavigationItems.filter(
+            (item) => (item.group || "painel") === group.id
+          );
+          if (groupItems.length === 0) return null;
+          return (
+            <div key={group.id} className="mt-6 first:mt-2">
+              <div className="mb-2 flex items-center gap-3 px-2">
+                <span className="ef-eyebrow">{group.label}</span>
+                <span className="h-px flex-1 border-t border-[var(--ef-border)]" />
+              </div>
+              <nav className="space-y-1.5" aria-label={`Navegação ${group.label}`}>
+                {groupItems.map((item) => (
+                  <button key={item.path} onClick={() => navTo(item.path)} aria-current={isNavItemActive(item.path) ? "page" : undefined} className={`app-nav-button flex w-full items-center gap-3 transition ${isNavItemActive(item.path) ? "is-active" : ""}`}>
+                    <i className={item.iconClass} aria-hidden="true" />
+                    {item.label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          );
+        })}
 
         <div className="absolute bottom-5 left-5 right-5">
           <button
             type="button"
             onClick={() => { clearEvent(); selectDepartment(null); }}
+            aria-label="Trocar evento"
             className="ef-menu-item"
           >
-            <i className="fi fi-rr-arrow-left text-base text-[var(--ef-faint)]" />
-            Trocar Evento
+            <i className="fi fi-rr-exchange text-base text-[var(--ef-faint)]" aria-hidden="true" />
+            Trocar evento
           </button>
         </div>
       </aside>
 
       <main id="main" tabIndex={-1} className="lg:pl-72">
         <header className="ap-header">
-          <div className="w-full px-5 py-4 md:px-8 md:py-5">
+          <div className="w-full px-4 py-3 md:px-8 md:py-4">
             <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <h1 className="ef-h1 truncate">
-                  {activeView === "/"
-                    ? (hasDepartment ? departmentName : "Dashboard")
-                    : routeTitle}
-                </h1>
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                {routeDetail && (
+                  <Link
+                    to={routeDetail.back}
+                    aria-label={`Voltar para ${routeDetail.backLabel}`}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--ef-border)] bg-[var(--ef-tile)] text-[var(--ef-text)] transition-colors hover:bg-[var(--ef-hover)]"
+                  >
+                    <i className="fi fi-rr-arrow-left text-lg" aria-hidden="true" />
+                  </Link>
+                )}
+                <div className="min-w-0 flex-1">
+                  <h1 className={`${routeDetail ? "ef-h2" : "ef-h1"} truncate`}>
+                    {routeTitle || "EscalaFácil"}
+                  </h1>
+                  {routeDetail && (
+                    <p className="truncate text-xs leading-4 text-[var(--ef-muted)]">{routeDetail.subtitle}</p>
+                  )}
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 {user && <UserMenu user={user} onLogout={handleLogout} />}
               </div>
             </div>
+            <ActiveContextBar />
           </div>
         </header>
 
@@ -614,6 +682,7 @@ function AppLayout() {
                   <Route path="/programacao" element={<Programacao activeDay={activeDay} setActiveDay={setActiveDay} dayCards={dayCards} volunteers={volunteers} now={now} onEditShift={handleEditShift} onCreateShift={handleCreateShift} onDeleteShift={handleDeleteShift} onAllocateVolunteers={handleOpenAllocate} departmentName={departmentName} eventType={activeEvent?.tipo} dataEvento={activeEvent?.data_evento} />} />
                   <Route path="/voluntarios" element={<Voluntarios volunteers={volunteers} volunteerForm={volunteerForm} setVolunteerForm={setVolunteerForm} onSave={saveVolunteer} onEdit={(v) => setVolunteerForm({ id: v.id, name: capitalizeFirst(v.name), congregation: capitalizeFirst(v.congregation || ""), phone: v.phone || "" })} onDelete={removeVolunteer} onApprove={approveVolunteer} onReject={rejectVolunteer} departmentName={departmentName} />} />
                   <Route path="/configuracoes" element={<Configuracoes />} />
+                  <Route path="/configuracoes/aparencia" element={<Aparencia />} />
                 </>
               )}
               <Route path="*" element={<Navigate to="/" replace />} />
@@ -623,32 +692,68 @@ function AppLayout() {
       </main>
 
       {showMobileMore && (
-        <div id="mobile-more-menu" className="ap-mobile-more-menu lg:hidden">
-          <div className="flex items-center justify-between px-3 pb-2 pt-1">
-            <p className="text-sm font-semibold">Mais opções</p>
-            <button type="button" className="text-sm font-semibold text-[var(--ef-muted)]" onClick={() => setShowMobileMore(false)}>Fechar</button>
-          </div>
-          {visibleNavigationItems.slice(3).map((item) => (
-            <button key={item.path} type="button" onClick={() => navTo(item.path)} aria-current={activeView === item.path ? "page" : undefined} className="ap-mobile-more-item">
-              <i className={item.iconClass} />
-              <span>{item.label}</span>
-              {activeView === item.path && <i className="fi fi-rr-check ml-auto" aria-hidden="true" />}
+        <div id="mobile-more-menu" role="dialog" aria-modal="true" aria-label="Mais opções" className="ap-more-sheet">
+          <button
+            type="button"
+            aria-label="Fechar mais opções"
+            className={`ap-more-sheet-backdrop${sheetClosing ? " is-closing" : ""}`}
+            onClick={closeMobileMore}
+          />
+          <div className={`ef-sheet ap-more-sheet-panel${sheetClosing ? " is-closing" : ""}`}>
+            <button
+              type="button"
+              aria-label="Deslizar para fechar"
+              onClick={closeMobileMore}
+              className="flex w-full justify-center py-1"
+            >
+              <span className="ef-sheet-handle" aria-hidden="true" />
             </button>
-          ))}
-          <button type="button" className="ap-mobile-more-item" onClick={() => { clearEvent(); selectDepartment(null); setShowMobileMore(false); }}>
-            <i className="fi fi-rr-arrow-left" />
-            <span>Trocar evento</span>
-          </button>
-          <button type="button" className="ap-mobile-more-item" onClick={handleLogout}>
-            <i className="fi fi-rr-sign-out-alt" />
-            <span>Sair</span>
-          </button>
+            <div className="flex items-center justify-between gap-3 px-2 pb-1 pt-3">
+              <p className="ef-h3">Mais opções</p>
+              <button
+                type="button"
+                className="ef-btn ef-btn-sm ef-btn-ghost"
+                onClick={closeMobileMore}
+              >
+                Fechar
+              </button>
+            </div>
+
+            {NAV_GROUPS.map((group) => {
+              const groupItems = visibleNavigationItems.filter(
+                (item) => (item.group || "painel") === group.id && !mobilePrimaryItems.includes(item)
+              );
+              if (groupItems.length === 0) return null;
+              return (
+                <div key={group.id} className="mt-1">
+                  <p className="ap-more-sheet-label">{group.label}</p>
+                  {groupItems.map((item) => (
+                    <button key={item.path} type="button" onClick={() => navTo(item.path)} aria-current={isNavItemActive(item.path) ? "page" : undefined} className="ap-mobile-more-item w-full">
+                      <i className={item.iconClass} aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
+
+            <div className="ef-divider my-2" />
+
+            <button type="button" className="ap-mobile-more-item w-full" onClick={() => { clearEvent(); selectDepartment(null); closeMobileMore(); }}>
+              <i className="fi fi-rr-exchange" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">Trocar evento</span>
+            </button>
+            <button type="button" className="ap-mobile-more-item is-danger w-full" onClick={handleLogout}>
+              <i className="fi fi-rr-sign-out-alt" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">Sair</span>
+            </button>
+          </div>
         </div>
       )}
 
-      <div className="ap-mobile-nav lg:hidden">
+      <nav className="ap-mobile-nav lg:hidden" aria-label="Navegação principal">
         {mobilePrimaryItems.map((item) => (
-          <button key={item.path} onClick={() => navTo(item.path)} aria-current={activeView === item.path ? "page" : undefined} className={`app-mobile-nav-button ${activeView === item.path ? "is-active" : ""}`}>
+          <button key={item.path} onClick={() => navTo(item.path)} aria-current={isNavItemActive(item.path) ? "page" : undefined} className={`app-mobile-nav-button ${isNavItemActive(item.path) ? "is-active" : ""}`}>
             <i className={item.iconClass} />
             <span>{item.label}</span>
           </button>
@@ -657,7 +762,7 @@ function AppLayout() {
           <i className="fi fi-rr-apps" />
           <span>Mais</span>
         </button>
-      </div>
+      </nav>
 
       {shiftEditor && (
         <ShiftEditorModal shiftEditor={shiftEditor} volunteers={volunteers} schedule={scheduleForEditor} departmentId={departmentId} coordinatorName={isCoordinator ? user?.name || null : null} onClose={() => setShiftEditor(null)} onSave={saveShiftFromModal} />
@@ -685,6 +790,7 @@ export default function App() {
         <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><p className="text-sm text-[var(--ef-muted)]">Carregando...</p></div>}>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/politica-de-privacidade" element={<PoliticaPrivacidade />} />
             <Route path="/:slug/cadastro" element={<PublicCadastro />} />
             <Route path="/:slug/escala" element={<PublicEscala />} />
             <Route path="*" element={<RequireAuth><AppLayout /></RequireAuth>} />

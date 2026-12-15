@@ -56,7 +56,7 @@ function ProfileModal({ user, onClose }: { user: AuthUser; onClose: () => void }
         <div className="flex items-center gap-4">
           <span
             aria-hidden="true"
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--ef-accent)] text-lg font-bold text-[var(--ef-accent-ink)]"
+            className="ef-avatar h-14 w-14 text-lg"
           >
             {getUserInitials(user)}
           </span>
@@ -166,7 +166,7 @@ export default function UserMenu({ user, onLogout }: UserMenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Abrir menu de ${displayName}`}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--ef-accent)] text-sm font-bold text-[var(--ef-accent-ink)] transition hover:bg-[var(--ef-accent-hover)]"
+        className="ef-avatar h-10 w-10 cursor-pointer text-sm transition hover:opacity-90"
       >
         {getUserInitials(user)}
       </button>
@@ -180,7 +180,7 @@ export default function UserMenu({ user, onLogout }: UserMenuProps) {
           <div className="flex items-center gap-3 px-3 py-2.5">
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--ef-accent)] text-xs font-bold text-[var(--ef-accent-ink)]"
+              className="ef-avatar h-9 w-9 text-xs"
             >
               {getUserInitials(user)}
             </span>
@@ -238,7 +238,7 @@ export default function UserMenu({ user, onLogout }: UserMenuProps) {
               setOpen(false);
               onLogout();
             }}
-            className="ef-menu-item !text-[var(--ef-danger)] hover:!bg-[var(--ef-danger-soft)]"
+            className="ef-menu-item !text-[var(--ef-danger-ink)] hover:!bg-[var(--ef-danger-tint)]"
           >
             <i className="fi fi-rr-sign-out-alt text-base" aria-hidden="true" />
             Sair
