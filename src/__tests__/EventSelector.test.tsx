@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+﻿import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
@@ -65,10 +65,10 @@ describe("EventSelector event deletion permissions", () => {
 
     // coordenador vê o menu, mas sem a opção de editar
     fireEvent.click(screen.getByRole("button", { name: "Opções do evento" }));
-    (expect(screen.getByRole("button", { name: /Excluir evento/ })) as any).toBeInTheDocument();
-    (expect(screen.queryByRole("button", { name: "Editar" })) as any).not.toBeInTheDocument();
+    (expect(screen.getByRole("menuitem", { name: /Excluir evento/ })) as any).toBeInTheDocument();
+    (expect(screen.queryByRole("menuitem", { name: "Editar" })) as any).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Excluir evento/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Excluir evento/ }));
     (expect(screen.getByRole("dialog", { name: "Excluir evento" })) as any).toBeInTheDocument();
     (expect(screen.getByRole("textbox", { name: "Digite Congresso" })) as any).toBeInTheDocument();
     (expect(screen.getByRole("button", { name: "Excluir Evento" })) as any).toBeDisabled();
@@ -85,7 +85,7 @@ describe("EventSelector event deletion permissions", () => {
       (expect(screen.getByRole("button", { name: "Opções do evento" })) as any).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole("button", { name: "Opções do evento" }));
-    fireEvent.click(screen.getByRole("button", { name: /Excluir evento/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Excluir evento/ }));
 
     const input = screen.getByRole("textbox", { name: "Digite Congresso" });
     fireEvent.change(input, { target: { value: "Assembleia" } });
@@ -112,7 +112,7 @@ describe("EventSelector event deletion permissions", () => {
       (expect(screen.getByRole("button", { name: "Opções do evento" })) as any).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole("button", { name: "Opções do evento" }));
-    fireEvent.click(screen.getByRole("button", { name: /Excluir evento/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Excluir evento/ }));
 
     (expect(screen.getByRole("textbox", { name: "Digite Assembleia" })) as any).toBeInTheDocument();
     (expect(screen.getByRole("button", { name: "Excluir Evento" })) as any).toBeDisabled();
@@ -131,10 +131,10 @@ describe("EventSelector event deletion permissions", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Opções do evento" }));
 
-    (expect(screen.getByRole("button", { name: "Editar" })) as any).toBeInTheDocument();
-    (expect(screen.getByRole("button", { name: /Excluir evento/ })) as any).toBeInTheDocument();
+    (expect(screen.getByRole("menuitem", { name: "Editar" })) as any).toBeInTheDocument();
+    (expect(screen.getByRole("menuitem", { name: /Excluir evento/ })) as any).toBeInTheDocument();
     // o botão de excluir não fica mais solto na linha do evento
-    (expect(screen.getAllByRole("button", { name: /Excluir evento/ })) as any).toHaveLength(1);
+    (expect(screen.getAllByRole("menuitem", { name: /Excluir evento/ })) as any).toHaveLength(1);
   });
 
   it("does not show event actions to other users", async () => {

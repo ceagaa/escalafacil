@@ -22,9 +22,9 @@ beforeEach(() => {
 describe("VolunteersView", () => {
   it("renders the volunteer form and tabs", () => {
     render(<VolunteersView {...baseProps} />);
-    expect(screen.getByText("Novo Voluntário")).toBeDefined();
+    expect(screen.getByText("Novo voluntário")).toBeDefined();
     expect(screen.getByRole("button", { name: /Ativos/ })).toBeDefined();
-    expect(screen.getByRole("button", { name: /Fila de Aprovação/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /Fila de aprovação/ })).toBeDefined();
   });
 
   it("mostra um badge com o número de voluntários pendentes", () => {
@@ -38,7 +38,7 @@ describe("VolunteersView", () => {
       />
     );
 
-    const filaTab = screen.getByRole("button", { name: /Fila de Aprovação/ });
+    const filaTab = screen.getByRole("button", { name: /Fila de aprovação/ });
     expect(within(filaTab).getByText("2")).toBeDefined();
     expect(within(filaTab).getByTitle("2 aguardando aprovação")).toBeDefined();
   });
@@ -51,7 +51,7 @@ describe("VolunteersView", () => {
       />
     );
     expect(screen.getByText("Carlos")).toBeDefined();
-    expect(screen.getByText("Bancários")).toBeDefined();
+    expect(screen.getAllByText("Bancários").length).toBeGreaterThan(0);
   });
 
   it("shows pending volunteers with availability in the Fila tab", async () => {
@@ -70,11 +70,11 @@ describe("VolunteersView", () => {
         ]}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: /Fila de Aprovação/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Fila de aprovação/ }));
     await waitFor(() => {
       expect(screen.getByText("João")).toBeDefined();
-      expect(screen.getByText("Sexta · Manhã")).toBeDefined();
-      expect(screen.getByText("Domingo · Tarde")).toBeDefined();
+      expect(screen.getAllByText("Sex M").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("Dom T").length).toBeGreaterThan(0);
       expect(screen.getByText("Aprovar")).toBeDefined();
       expect(screen.getByText("Recusar")).toBeDefined();
     });
@@ -98,7 +98,7 @@ describe("VolunteersView", () => {
         ]}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: /Fila de Aprovação/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Fila de aprovação/ }));
     await waitFor(() => {
       expect(screen.getByText("Aprovar")).toBeDefined();
     });
@@ -125,7 +125,7 @@ describe("VolunteersView", () => {
         ]}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: /Fila de Aprovação/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Fila de aprovação/ }));
     await waitFor(() => {
       expect(screen.getByText("Recusar")).toBeDefined();
     });
@@ -135,9 +135,70 @@ describe("VolunteersView", () => {
 
   it("shows empty state when there are no pending volunteers", async () => {
     render(<VolunteersView {...baseProps} />);
-    fireEvent.click(screen.getByRole("button", { name: /Fila de Aprovação/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Fila de aprovação/ }));
     await waitFor(() => {
       expect(screen.getByText("Nenhum cadastro aguardando aprovação")).toBeDefined();
     });
+  });
+
+  it("filtra por congregação e por período marcado no cadastro", () => {
+    render(
+      <VolunteersView
+        {...baseProps}
+        volunteers={[
+          {
+            id: "v-1",
+            name: "Carlos",
+            congregation: "Bancários",
+            phone: "",
+            active: true,
+            availability: '["sexta-manha"]',
+          },
+          {
+            id: "v-2",
+            name: "Ana",
+            congregation: "Central",
+            phone: "",
+            active: true,
+            availability: '["sabado-tarde"]',
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByText("Carlos")).toBeDefined();
+    expect(screen.getByText("Ana")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: /Filtros/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por congregação" }), {
+      target: { value: "Central" },
+    });
+    expect(screen.queryByText("Carlos")).toBeNull();
+    expect(screen.getByText("Ana")).toBeDefined();
+
+    fireEvent.click(screen.getByText("Limpar filtros"));
+    expect(screen.getByText("Carlos")).toBeDefined();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por período" }), {
+      target: { value: "sexta-manha" },
+    });
+    expect(screen.getByText("Carlos")).toBeDefined();
+    expect(screen.queryByText("Ana")).toBeNull();
+  });
+
+  it("FAB Novo voluntário abre o modal de cadastro", () => {
+    render(
+      <VolunteersView
+        {...baseProps}
+        volunteers={[{ id: "v-1", name: "Carlos", congregation: "Bancários", phone: "", active: true }]}
+      />
+    );
+
+    const fab = screen.getByRole("button", { name: "Novo voluntário" });
+    expect(fab.className).toContain("ef-btn-primary");
+    expect(fab.querySelector(".fi-rr-user-add")).not.toBeNull();
+
+    fireEvent.click(fab);
+    expect(screen.getByPlaceholderText("Nome completo")).toBeDefined();
   });
 });

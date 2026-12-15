@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import Configuracoes from "../pages/Configuracoes";
 import { ThemeProvider } from "../context/ThemeContext";
 
@@ -12,6 +13,7 @@ vi.mock("../services/departmentService", () => ({
   addDepartmentMember: vi.fn(),
   listDepartmentMembers: vi.fn().mockResolvedValue([]),
   removeDepartmentMember: vi.fn(),
+  revokeDepartmentCoordinator: vi.fn().mockResolvedValue(undefined),
 }));
 
 import { useAuth } from "../context/AuthContext";
@@ -19,6 +21,7 @@ import {
   findProfileByEmail,
   addDepartmentMember,
   listDepartmentMembers,
+  revokeDepartmentCoordinator,
 } from "../services/departmentService";
 
 const coordinatorAuth = {
@@ -32,12 +35,15 @@ const coordinatorAuth = {
       slug: "indicadores",
     },
   },
+  selectDepartment: vi.fn(),
+  refreshSession: vi.fn().mockResolvedValue([]),
   refreshDepartments: vi.fn().mockResolvedValue([]),
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
   (listDepartmentMembers as any).mockResolvedValue([]);
+  (revokeDepartmentCoordinator as any).mockResolvedValue(undefined);
   Object.defineProperty(window.navigator, "clipboard", {
     value: { writeText: vi.fn().mockResolvedValue(undefined) },
     configurable: true,
@@ -46,9 +52,11 @@ beforeEach(() => {
 
 function renderConfiguracoes() {
   return render(
-    <ThemeProvider>
-      <Configuracoes />
-    </ThemeProvider>
+    <MemoryRouter>
+      <ThemeProvider>
+        <Configuracoes />
+      </ThemeProvider>
+    </MemoryRouter>
   );
 }
 
@@ -60,40 +68,56 @@ describe("Configuracoes", () => {
     });
     renderConfiguracoes();
     expect(screen.getByText("Acesso restrito a coordenadores")).toBeDefined();
-    expect(screen.getByRole("group", { name: "Tema do aplicativo" })).toBeDefined();
-    expect(screen.queryByText("Gestão de Equipe")).toBeNull();
+    expect(screen.queryByText("Equipe e permissões")).toBeNull();
+
+    const appearanceLink = screen.getByRole("link", { name: /Aparência/ });
+    expect(appearanceLink.getAttribute("href")).toBe("/configuracoes/aparencia");
   });
 
-  it("renders team management for coordinators", async () => {
-    (useAuth as any).mockReturnValue(coordinatorAuth);
-    renderConfiguracoes();
-    await waitFor(() => {
-      expect(screen.getByText("Gestão de Equipe")).toBeDefined();
-    });
-  });
-
-  it("shows app version and opens the privacy policy", () => {
+  it("renderiza as opções como lista e abre a equipe em modal", async () => {
     (useAuth as any).mockReturnValue(coordinatorAuth);
     renderConfiguracoes();
 
-    expect(screen.getByText("Versão do aplicativo")).toBeDefined();
-    expect(screen.getByText("1.2.1")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: /Política de Privacidade/ }));
-    expect(screen.getByRole("dialog", { name: "Política de Privacidade e LGPD" })).toBeDefined();
+    expect(screen.getByText("Equipe e permissões")).toBeDefined();
+    fireEvent.click(screen.getByText("Equipe e permissões"));
+
+    const dialog = await screen.findByRole("dialog", { name: "Equipe e permissões" });
+    expect(within(dialog).getByPlaceholderText("email@exemplo.com")).toBeDefined();
   });
 
-  it("renders the public scale link section", () => {
+  it("exibe a versão em modal e leva a política para a página dedicada", () => {
     (useAuth as any).mockReturnValue(coordinatorAuth);
     renderConfiguracoes();
-    expect(screen.getByText("Link público da escala")).toBeDefined();
-    expect(screen.getByText(/indicadores\/escala/)).toBeDefined();
-    expect(screen.getByText("Compartilhar no WhatsApp")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: /Sobre o aplicativo/ }));
+    const dialog = screen.getByRole("dialog", { name: "Sobre o aplicativo" });
+    expect(within(dialog).getByText("Versão do aplicativo")).toBeDefined();
+    expect(within(dialog).getByText("1.3.0")).toBeDefined();
+
+    const policyLink = screen.getByRole("link", { name: /Política de Privacidade/ });
+    expect(policyLink.getAttribute("href")).toBe("/politica-de-privacidade");
+  });
+
+  it("abre o link público da escala em modal compartilhável", () => {
+    (useAuth as any).mockReturnValue(coordinatorAuth);
+    renderConfiguracoes();
+
+    fireEvent.click(screen.getByRole("button", { name: /Link público da escala/ }));
+    const dialog = screen.getByRole("dialog", { name: "Link público da escala" });
+    expect(within(dialog).getByText(/indicadores\/escala/)).toBeDefined();
+    expect(
+      within(dialog).getByRole("link", { name: "Compartilhar link da escala no WhatsApp" })
+    ).toBeDefined();
   });
 
   it("copies the public scale link to clipboard", async () => {
     (useAuth as any).mockReturnValue(coordinatorAuth);
     renderConfiguracoes();
-    fireEvent.click(screen.getByText("Copiar"));
+
+    fireEvent.click(screen.getByRole("button", { name: /Link público da escala/ }));
+    const dialog = screen.getByRole("dialog", { name: "Link público da escala" });
+    fireEvent.click(within(dialog).getByText("Copiar link"));
+
     await waitFor(() => {
       expect(window.navigator.clipboard.writeText).toHaveBeenCalledWith(
         expect.stringContaining("/indicadores/escala")
@@ -111,6 +135,7 @@ describe("Configuracoes", () => {
       },
     });
     renderConfiguracoes();
+    fireEvent.click(screen.getByRole("button", { name: /Link público da escala/ }));
     expect(
       screen.getByText("Este departamento ainda não possui um link público.")
     ).toBeDefined();
@@ -123,6 +148,7 @@ describe("Configuracoes", () => {
       { id: "dm-2", role: "assistente", profiles: { email: "assist@example.com" } },
     ]);
     renderConfiguracoes();
+    fireEvent.click(screen.getByText("Equipe e permissões"));
     await waitFor(() => {
       expect(screen.getByText("coord@example.com")).toBeDefined();
       expect(screen.getByText("assist@example.com")).toBeDefined();
@@ -137,6 +163,7 @@ describe("Configuracoes", () => {
       { id: "dm-2", role: "assistente", profiles: { email: "assist@example.com" } },
     ]);
     renderConfiguracoes();
+    fireEvent.click(screen.getByText("Equipe e permissões"));
     const input = screen.getByPlaceholderText("email@exemplo.com");
     fireEvent.change(input, { target: { value: "assist@example.com" } });
     fireEvent.click(screen.getByText("Adicionar"));
@@ -151,6 +178,7 @@ describe("Configuracoes", () => {
     (useAuth as any).mockReturnValue(coordinatorAuth);
     (findProfileByEmail as any).mockResolvedValue(null);
     renderConfiguracoes();
+    fireEvent.click(screen.getByText("Equipe e permissões"));
     const input = screen.getByPlaceholderText("email@exemplo.com");
     fireEvent.change(input, { target: { value: "nobody@example.com" } });
     fireEvent.click(screen.getByText("Adicionar"));
@@ -158,5 +186,32 @@ describe("Configuracoes", () => {
       expect(screen.getByText("Nenhum usuário encontrado com este e-mail.")).toBeDefined();
     });
     expect(addDepartmentMember).not.toHaveBeenCalled();
+  });
+
+  it("concentra a revogação na zona de risco, com confirmação em duas etapas", async () => {
+    (useAuth as any).mockReturnValue(coordinatorAuth);
+    renderConfiguracoes();
+
+    expect(screen.getByText("Revogar acesso")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Deixar coordenação/ }));
+
+    const dialog = screen.getByRole("dialog", { name: "Zona de risco" });
+    expect(within(dialog).getByText(/Essa ação não pode ser desfeita/)).toBeDefined();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revogar acesso de coordenador" }));
+
+    const confirmButton = within(dialog).getByRole("button", { name: "Confirmar revogação" }) as HTMLButtonElement;
+    expect(confirmButton.disabled).toBe(true);
+
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /digite o nome do departamento/i }), {
+      target: { value: "Indicadores" },
+    });
+    expect(confirmButton.disabled).toBe(false);
+    fireEvent.click(confirmButton);
+
+    await waitFor(() => {
+      expect(revokeDepartmentCoordinator).toHaveBeenCalledWith("dept-1", "user-1");
+    });
+    expect(coordinatorAuth.selectDepartment).toHaveBeenCalledWith(null);
   });
 });

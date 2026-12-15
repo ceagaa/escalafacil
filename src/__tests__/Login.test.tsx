@@ -79,7 +79,7 @@ describe("Login", () => {
     expect(screen.getByPlaceholderText("seu@email.com")).toBeDefined();
     expect(screen.getByPlaceholderText("Sua senha")).toBeDefined();
     expect(screen.getByText("Esqueci minha senha")).toBeDefined();
-    expect(screen.getByRole("button", { name: "Cadastro" })).toBeDefined();
+    expect(screen.getByRole("tab", { name: "Cadastro" })).toBeDefined();
   });
 
   it("shows validation error when fields are empty", async () => {
@@ -145,7 +145,7 @@ describe("Login", () => {
 
   it("switches to the signup form with name field", () => {
     renderLogin();
-    fireEvent.click(screen.getByRole("button", { name: "Cadastro" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Cadastro" }));
     expect(screen.getByPlaceholderText("Seu nome")).toBeDefined();
     expect(screen.getByRole("button", { name: "Criar conta" })).toBeDefined();
   });
@@ -153,7 +153,7 @@ describe("Login", () => {
   it("signs up with name, email and password", async () => {
     mockSignUp.mockResolvedValue({ session: null, user: { id: "u-1" } });
     renderLogin();
-    fireEvent.click(screen.getByRole("button", { name: "Cadastro" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Cadastro" }));
     fireEvent.change(screen.getByPlaceholderText("Seu nome"), {
       target: { value: "Carlos Henrique" },
     });
@@ -178,7 +178,7 @@ describe("Login", () => {
   it("shows notice when signup requires email confirmation", async () => {
     mockSignUp.mockResolvedValue({ session: null, user: { id: "u-1" } });
     renderLogin();
-    fireEvent.click(screen.getByRole("button", { name: "Cadastro" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Cadastro" }));
     fireEvent.change(screen.getByPlaceholderText("Seu nome"), {
       target: { value: "Carlos" },
     });
@@ -198,7 +198,7 @@ describe("Login", () => {
 
   it("validates signup fields", async () => {
     renderLogin();
-    fireEvent.click(screen.getByRole("button", { name: "Cadastro" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Cadastro" }));
     fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
     await waitFor(() => {
       expect(screen.getByText("Preencha nome, e-mail e senha.")).toBeDefined();

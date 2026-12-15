@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import PublicEscala from "../pages/PublicEscala";
 
@@ -114,11 +114,13 @@ describe("PublicEscala", () => {
     configure({ department: { id: "d-1", name: "Indicadores" } });
     renderAt("indicadores");
     await waitFor(() => {
-      expect(screen.getByText("Escala Geral")).toBeDefined();
-      expect(screen.getByText("Indicadores")).toBeDefined();
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Escala Geral · Indicadores" })
+      ).toBeDefined();
       expect(screen.getByText("Sexta-feira")).toBeDefined();
       expect(screen.getByText("Sábado")).toBeDefined();
-      expect(screen.getByText("João, Maria")).toBeDefined();
+      expect(screen.getByText("João")).toBeDefined();
+      expect(screen.getByText("Maria")).toBeDefined();
       expect(screen.getAllByText("Aguardando escala").length).toBeGreaterThan(0);
     });
     expect(mocks.apiGet).toHaveBeenCalledWith("/api/public/departments/indicadores");
@@ -140,20 +142,20 @@ describe("PublicEscala", () => {
     renderAt("batismo");
 
     await waitFor(() => {
-      expect(screen.getByText("Escala Geral")).toBeDefined();
-      expect(screen.getByText(/Departamento/)).toBeDefined();
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Escala Geral · Batismo" })
+      ).toBeDefined();
       expect(
         screen.getByText("Congresso Regional São Paulo SP (114 / 119 / 184) 2027")
       ).toBeDefined();
     });
 
-    // Ordem do cabeçalho: Escala Geral > Departamento > evento.
+    // Ordem do cabeçalho: Escala Geral · Batismo > evento.
     const text = document.body.textContent || "";
-    expect(text.indexOf("Escala Geral")).toBeLessThan(text.indexOf("Departamento"));
-    expect(text.indexOf("Departamento")).toBeLessThan(text.indexOf("Congresso Regional"));
+    expect(text.indexOf("Escala Geral")).toBeLessThan(text.indexOf("Congresso Regional"));
 
-    // Cabeçalho mostra a data do evento; cada dia mostra a sua data.
-    expect(screen.getByText("23/07/2027")).toBeDefined();
+    // Cada dia mostra a sua data.
+    expect(screen.getByText(/23\/07\/2027/)).toBeDefined();
     expect(screen.getByText(/Sexta-feira/).textContent).toContain("23/07/2027");
     expect(screen.getByText(/Sábado/).textContent).toContain("24/07/2027");
   });
@@ -175,7 +177,7 @@ describe("PublicEscala", () => {
     await waitFor(() => {
       expect(screen.queryByText("Dia do Evento")).toBeNull();
       expect(screen.getByText("Sábado")).toBeDefined();
-      expect(screen.getByText("23/01/2027")).toBeDefined();
+      expect(screen.getByText(/23\/01\/2027/)).toBeDefined();
     });
   });
 
@@ -204,13 +206,13 @@ describe("PublicEscala", () => {
       expect(screen.getByText("Dia do Evento")).toBeDefined();
     });
 
-    const periods = Array.from(container.querySelectorAll(".ef-h3")).map((el) => el.textContent);
+    const periods = Array.from(container.querySelectorAll(".ef-shift-period")).map((el) => el.textContent);
     expect(periods).toEqual(["Manhã", "Tarde"]);
 
     const times = Array.from(container.querySelectorAll(".ef-card p.font-semibold")).map(
       (el) => el.textContent?.replace(/\s+/g, " ").trim()
     );
-    expect(times).toEqual(["08:00 até 09:30", "09:30 até 11:00"]);
+    expect(times).toEqual(["08:00 – 09:30", "09:30 – 11:00"]);
   });
 
   it("mostra o badge AGORA no turno em andamento (dia e horário do navegador)", async () => {
@@ -278,5 +280,29 @@ describe("PublicEscala", () => {
         screen.getByText("Não foi possível carregar a escala deste departamento.")
       ).toBeDefined();
     });
+  });
+
+  it("filtra os turnos pelo nome digitado na busca", async () => {
+    configure({ department: { id: "d-1", name: "Indicadores" } });
+    renderAt("indicadores");
+
+    await waitFor(() => {
+      expect(screen.getByText("João")).toBeDefined();
+    });
+
+    const search = screen.getByPlaceholderText("Encontre seu nome na escala...");
+
+    // "maria" mantém o turno dela visível e esconde os turnos sem designados.
+    fireEvent.change(search, { target: { value: "maria" } });
+    expect(screen.getByText("Maria")).toBeDefined();
+    expect(screen.queryByText("Aguardando escala")).toBeNull();
+
+    // Nome inexistente: some da busca.
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(screen.queryByText("João")).toBeNull();
+
+    // Limpar a busca restaura os turnos.
+    fireEvent.change(search, { target: { value: "" } });
+    expect(screen.getByText("João")).toBeDefined();
   });
 });

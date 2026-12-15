@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import ScheduleView from "../components/ScheduleView";
 
 const emptyBlock = {
@@ -47,28 +47,67 @@ function baseProps(dayCards: any[]) {
   };
 }
 
+function periodTabs() {
+  return within(screen.getByRole("tablist", { name: "Períodos do dia" })).getAllByRole("tab");
+}
+
 describe("ScheduleView — criação de turnos", () => {
-  it("não mostra mais o botão global 'Criar Turno'", () => {
+  it("não mostra mais os botões 'Criar turno' e 'Adicionar outro turno'", () => {
     render(<ScheduleView {...baseProps([emptyBlock, filledBlock])} />);
-    expect(screen.queryByRole("button", { name: /^Criar Turno$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Criar turno/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Adicionar outro turno/ })).toBeNull();
   });
 
-  it("período vazio mostra o card 'Criar turno' e cria naquele bloco", () => {
+  it("período vazio mostra só o aviso e a criação acontece pelo 'Nova escala'", () => {
     const props = baseProps([emptyBlock]);
     render(<ScheduleView {...props} />);
 
-    expect(screen.getByText("Sexta-feira · Manhã ainda sem turnos")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: /Criar turno/ }));
+    expect(screen.getByText(/Nenhum turno em Manhã ainda/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Nova escala/ }));
     expect(props.onCreateShift).toHaveBeenCalledWith("b-manha");
   });
 
-  it("período com turnos mostra 'Adicionar outro turno' abaixo deles", () => {
-    const props = baseProps([filledBlock]);
+  it("'Nova escala' cria no primeiro período quando há vários", () => {
+    const props = baseProps([emptyBlock, filledBlock]);
     render(<ScheduleView {...props} />);
 
-    const addButton = screen.getByRole("button", { name: /Adicionar outro turno/ });
-    expect(addButton).toBeDefined();
-    fireEvent.click(addButton);
+    fireEvent.click(screen.getByRole("button", { name: /Nova escala/ }));
+    expect(props.onCreateShift).toHaveBeenCalledWith("b-manha");
+  });
+});
+
+describe("ScheduleView — abas Manhã/Tarde", () => {
+  it("separa os períodos em abas e mostra só o período ativo", () => {
+    render(<ScheduleView {...baseProps([emptyBlock, filledBlock])} />);
+
+    const tabs = periodTabs();
+    expect(tabs).toHaveLength(2);
+    expect(tabs[0]).toHaveTextContent("Manhã");
+    expect(tabs[1]).toHaveTextContent("Tarde");
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(tabs[1]).toHaveAttribute("aria-selected", "false");
+
+    // Padrão: Manhã visível, Tarde (Portaria) oculta.
+    expect(screen.getByText(/Nenhum turno em Manhã ainda/)).toBeDefined();
+    expect(screen.queryByText("Portaria")).toBeNull();
+
+    fireEvent.click(tabs[1]);
+    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Portaria")).toBeDefined();
+    expect(screen.queryByText(/Nenhum turno em Manhã ainda/)).toBeNull();
+  });
+
+  it("troca a criação para o período visível ao mudar de aba", () => {
+    const props = baseProps([emptyBlock, filledBlock]);
+    render(<ScheduleView {...props} />);
+
+    fireEvent.click(periodTabs()[1]);
+    fireEvent.click(screen.getByRole("button", { name: /Nova escala/ }));
     expect(props.onCreateShift).toHaveBeenCalledWith("b-tarde");
+  });
+
+  it("não mostra as abas quando o dia tem um único período", () => {
+    render(<ScheduleView {...baseProps([filledBlock])} />);
+    expect(screen.queryByRole("tablist", { name: "Períodos do dia" })).toBeNull();
   });
 });

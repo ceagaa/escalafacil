@@ -426,32 +426,51 @@ describe("Dashboard", () => {
       expect(screen.queryByText("Módulos e gestão de equipe")).toBeNull();
     });
 
-    it("explica o impacto e exige confirmação em duas etapas para revogar acesso", async () => {
+    it("não exibe mais o banner de revogar acesso no Resumo", async () => {
       (useAuth as any).mockReturnValue(deptAuth);
       renderDashboard();
 
-      expect(screen.getByText("Revogar acesso de coordenador")).toBeDefined();
-      expect(screen.getByText(/Você deixará de acessar o painel de coordenação/)).toBeDefined();
-      fireEvent.click(screen.getByRole("button", { name: "Revogar acesso" }));
+      expect(screen.queryByText("Revogar acesso de coordenador")).toBeNull();
+      expect(screen.queryByText(/Você deixará de acessar o painel de coordenação/)).toBeNull();
+      expect(revokeDepartmentCoordinator).not.toHaveBeenCalled();
+    });
 
-      const firstDialog = screen.getByRole("dialog", { name: "Revogar coordenação?" });
-      expect(firstDialog).toBeDefined();
-      fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-
-      const finalDialog = screen.getByRole("dialog", { name: "Confirmação final" });
-      const confirmButton = screen.getByRole("button", { name: "Confirmar revogação" });
-      expect((confirmButton as HTMLButtonElement).disabled).toBe(true);
-
-      fireEvent.change(screen.getByRole("textbox", { name: /digite o nome do departamento/i }), {
-        target: { value: "Indicadores" },
+    it("torna os KPIs acionáveis e lista as vagas em aberto", async () => {
+      (useAuth as any).mockReturnValue(deptAuth);
+      (useEvent as any).mockReturnValue({
+        activeEvent: { id: "ev-1", tipo: "congresso_regional" },
+        eventoId: "ev-1",
+        clearEvent: vi.fn(),
       });
-      expect((confirmButton as HTMLButtonElement).disabled).toBe(false);
-      fireEvent.click(confirmButton);
+      mockApiGet.mockImplementation(async (path: string) => {
+        if (path.includes("/schedule")) {
+          return {
+            blocks: [{ id: "b-1", day: "Sexta-feira", period: "Manhã" }],
+            shifts: [
+              { id: "s-1", block_id: "b-1", start_time: "08:00", end_time: "09:30", description: "Entrada", vagas: 3 },
+            ],
+            assignments: [{ shift_id: "s-1", volunteer_id: "v-1" }],
+          };
+        }
+        return { volunteers: 2, shifts: 1 };
+      });
+
+      renderDashboard();
+
+      const volunteersCard = await screen.findByRole("button", {
+        name: "Ver voluntários do departamento",
+      });
+      fireEvent.click(volunteersCard);
+      expect(mockNavigate).toHaveBeenCalledWith("/voluntarios");
 
       await waitFor(() => {
-        expect(revokeDepartmentCoordinator).toHaveBeenCalledWith("d-1", "user-1");
+        expect(screen.getByText("Vagas em aberto")).toBeDefined();
+        expect(screen.getByText("1/3")).toBeDefined();
+        expect(screen.getByText("2 vagas")).toBeDefined();
       });
-      expect(finalDialog.isConnected).toBe(false);
+
+      fireEvent.click(screen.getByRole("button", { name: /Alocar voluntários em Sexta-feira/ }));
+      expect(mockNavigate).toHaveBeenCalledWith("/programacao");
     });
   });
 });

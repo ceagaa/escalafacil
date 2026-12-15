@@ -93,7 +93,7 @@ describe("PublicCadastro", () => {
     configureDept({ department: { id: "d-1", name: "Indicadores" } });
     renderWithSlug();
     await waitFor(() => {
-      expect(screen.getByText("Seja um Voluntário")).toBeDefined();
+      expect(screen.getByText("Seja um voluntário")).toBeDefined();
       expect(screen.getByText("Indicadores")).toBeDefined();
       expect(screen.getByPlaceholderText("Seu nome")).toBeDefined();
       expect(screen.getByPlaceholderText("Nome da congregação")).toBeDefined();
@@ -124,20 +124,22 @@ describe("PublicCadastro", () => {
 
     const sextaManha = screen.getAllByText("Manhã")[0].closest("button")!;
     fireEvent.click(sextaManha);
+    expect(sextaManha.getAttribute("aria-pressed")).toBe("true");
     expect(sextaManha.className).toContain("border-[var(--ef-accent)]");
 
     fireEvent.click(sextaManha);
-    expect(sextaManha.className).toContain("border-slate-200");
+    expect(sextaManha.getAttribute("aria-pressed")).toBe("false");
+    expect(sextaManha.className).toContain("border-[var(--ef-border)]");
   });
 
   it("shows validation error when submitting empty fields", async () => {
     configureDept({ department: { id: "d-1", name: "Test Dept" } });
     renderWithSlug();
     await waitFor(() => {
-      expect(screen.getByText("Cadastrar")).toBeDefined();
+      expect(screen.getByText("Confirmar disponibilidade")).toBeDefined();
     });
 
-    const submitBtn = screen.getByText("Cadastrar");
+    const submitBtn = screen.getByText("Confirmar disponibilidade");
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -159,7 +161,7 @@ describe("PublicCadastro", () => {
     fireEvent.change(screen.getByPlaceholderText("Nome da congregação"), { target: { value: "Igreja Central" } });
     fireEvent.change(screen.getByPlaceholderText("+55 99999-9999"), { target: { value: "+55119999888" } });
 
-    fireEvent.click(screen.getByText("Cadastrar"));
+    fireEvent.click(screen.getByText("Confirmar disponibilidade"));
 
     await waitFor(() => {
       expect(mocks.apiPost).toHaveBeenCalledWith("/api/public/volunteers", {
@@ -187,16 +189,12 @@ describe("PublicCadastro", () => {
     });
     renderWithSlug();
     await waitFor(() => {
-      expect(
-        screen.getByText(/Você foi convidado para ajudar no departamento/)
-      ).toBeDefined();
+      // Cabeçalho: "Departamento <nome> · <evento>" + pílula com a data.
+      expect(screen.getByText("Batismo")).toBeDefined();
       expect(
         screen.getByText("Assembleia de circuito com o superintendente de circuito - Circuito 12")
       ).toBeDefined();
       expect(screen.getByText("17/10/2026")).toBeDefined();
-      expect(
-        screen.getByText("Cadastre-se abaixo para receber a escala da sua designação.")
-      ).toBeDefined();
     });
   });
 
