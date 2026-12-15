@@ -137,7 +137,7 @@ interface RevokeOptionsProps {
   onRevoked: () => Promise<void> | void;
 }
 
-/** Revogação em duas etapas dentro do modal da Zona de risco. */
+/** Revogação em duas etapas dentro do modal Revogar acesso. */
 function RevokeOptions({ departmentId, departmentName, userId, onRevoked }: RevokeOptionsProps) {
   const [step, setStep] = useState(1);
   const [confirmName, setConfirmName] = useState("");
@@ -475,7 +475,7 @@ export default function Configuracoes() {
       )}
 
       {panel === "revoke" && departmentId && user?.id && (
-        <Modal title="Zona de risco" onClose={closePanel}>
+        <Modal title="Revogar acesso" onClose={closePanel}>
           <RevokeOptions
             departmentId={departmentId}
             departmentName={departmentName}

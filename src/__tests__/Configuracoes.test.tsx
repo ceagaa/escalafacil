@@ -188,14 +188,14 @@ describe("Configuracoes", () => {
     expect(addDepartmentMember).not.toHaveBeenCalled();
   });
 
-  it("concentra a revogação na zona de risco, com confirmação em duas etapas", async () => {
+  it("concentra a revogação no modal Revogar acesso, com confirmação em duas etapas", async () => {
     (useAuth as any).mockReturnValue(coordinatorAuth);
     renderConfiguracoes();
 
     expect(screen.getByText("Revogar acesso")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /Deixar coordenação/ }));
 
-    const dialog = screen.getByRole("dialog", { name: "Zona de risco" });
+    const dialog = screen.getByRole("dialog", { name: "Revogar acesso" });
     expect(within(dialog).getByText(/Essa ação não pode ser desfeita/)).toBeDefined();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Revogar acesso de coordenador" }));
