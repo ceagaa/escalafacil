@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useMemo, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import { apiGet, apiPost, ApiError } from "../services/api";
 import {
@@ -7,8 +7,9 @@ import {
   getAvailabilitySlots,
   isAssembleiaType,
 } from "../utils/helpers";
+import { eventDayDateLabel } from "../utils/date";
 import { capitalizeFirst } from "../utils/text";
-import type { DepartmentRef, Evento } from "../types";
+import type { AvailabilitySlot, DepartmentRef, Evento } from "../types";
 
 function formatPhone(value: string): string {
   const digits = value.replace(/\D/g, "").slice(0, 14);
@@ -41,6 +42,24 @@ function setMetaTag(property: string, content: string) {
 
 interface DeptRef extends Pick<DepartmentRef, "id" | "name"> {}
 
+/** Agrupa os slots por dia (turnos de congresso) ou num único bloco (assembleia). */
+function groupSlots(slots: AvailabilitySlot[]): { key: string; day?: string; slots: AvailabilitySlot[] }[] {
+  const groups: { key: string; day?: string; slots: AvailabilitySlot[] }[] = [];
+  for (const slot of slots) {
+    if (slot.day) {
+      const last = groups[groups.length - 1];
+      if (last && last.day === slot.day) {
+        last.slots.push(slot);
+      } else {
+        groups.push({ key: slot.day, day: slot.day, slots: [slot] });
+      }
+    } else {
+      groups.push({ key: slot.id, slots: [slot] });
+    }
+  }
+  return groups;
+}
+
 export default function PublicCadastro() {
   const { slug } = useParams<{ slug: string }>();
   const [department, setDepartment] = useState<DeptRef | null>(null);
@@ -59,6 +78,7 @@ export default function PublicCadastro() {
   const eventoTipo = evento?.tipo ?? null;
   const slots = getAvailabilitySlots(eventoTipo);
   const assembleia = isAssembleiaType(eventoTipo);
+  const slotGroups = useMemo(() => groupSlots(slots), [slots]);
 
   useEffect(() => {
     let cancelled = false;
@@ -216,149 +236,180 @@ export default function PublicCadastro() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--ef-bg)] px-4 py-8 md:py-12">
-      <div className="mx-auto max-w-lg">
-        <div className="mb-6 text-center">
-          <div className="ef-empty-icon mx-auto !bg-[var(--ef-accent-soft)] !text-[var(--ef-accent-strong)]">
-            <i className="fi fi-rr-hand-holding-heart text-2xl" />
-          </div>
-          <h1 className="ef-h1 mt-4">Seja um Voluntário</h1>
-          <p className="ef-lead mt-2">
-            Você foi convidado para ajudar no departamento{" "}
-            <span className="font-semibold text-[var(--ef-text-2)]">{department.name}</span>
-            {evento && (
-              <>
-                {" "}do{" "}
-                <span className="font-semibold text-[var(--ef-text-2)]">{formatEventoNome(evento)}</span>
-              </>
-            )}
-          </p>
-          {evento && formatEventoDate(evento) && (
-            <p className="mt-1 flex items-center justify-center text-xs text-[var(--ef-muted)]">
-              <i className="fi fi-rr-calendar mr-1 text-[10px]" />
-              {formatEventoDate(evento)}
-            </p>
+    <div className="mx-auto flex min-h-screen max-w-md flex-col">
+      {/* Public Header */}
+      <header className="flex flex-col items-center gap-2 px-4 pb-3 pt-6 text-center">
+        <span
+          className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--ef-secondary-container)] text-[var(--ef-on-secondary-container)]"
+          aria-hidden="true"
+        >
+          <i className="fi fi-rr-hand-holding-heart text-2xl" />
+        </span>
+        <h1 className="font-display text-headline-lg text-[var(--ef-text)]">Seja um voluntário</h1>
+        <p className="text-sm leading-5 text-[var(--ef-muted)]">
+          Departamento{" "}
+          <strong className="font-semibold text-[var(--ef-text)]">{department.name}</strong>
+          {evento && (
+            <>
+              {" · "}
+              <span>{formatEventoNome(evento)}</span>
+            </>
           )}
-          <p className="mt-2 text-sm text-[var(--ef-text-2)]">
-            Cadastre-se abaixo para receber a escala da sua designação.
-          </p>
-        </div>
+        </p>
+        {evento && formatEventoDate(evento) && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ef-border)] bg-[var(--ef-tile)] px-3 py-1 text-xs tabular-nums text-[var(--ef-text-2)]">
+            <i className="fi fi-rr-calendar text-[var(--ef-accent-strong)]" aria-hidden="true" />
+            <span>{formatEventoDate(evento)}</span>
+          </span>
+        )}
+      </header>
 
-        <form onSubmit={handleSubmit} className="ef-card p-5 md:p-7">
-          <div className="space-y-4">
-            <div>
-              <label className="ef-label" htmlFor="pub-name">
+      {/* Main Form */}
+      <main className="flex-1 px-4 pb-28 pt-3">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3 rounded-card border border-[var(--ef-border)] bg-[var(--ef-card)] p-4">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold leading-5 text-[var(--ef-text)]">
                 Nome completo *
-              </label>
+              </span>
               <input
-                id="pub-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(capitalizeFirst(e.target.value))}
                 placeholder="Seu nome"
                 className="ef-input"
               />
-            </div>
+            </label>
 
-            <div>
-              <label className="ef-label" htmlFor="pub-congregation">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold leading-5 text-[var(--ef-text)]">
                 Congregação *
-              </label>
+              </span>
               <input
-                id="pub-congregation"
                 type="text"
                 value={congregation}
                 onChange={(e) => setCongregation(capitalizeFirst(e.target.value))}
                 placeholder="Nome da congregação"
                 className="ef-input"
               />
-            </div>
+            </label>
 
-            <div>
-              <label className="ef-label" htmlFor="pub-phone">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold leading-5 text-[var(--ef-text)]">
                 WhatsApp *
-              </label>
+              </span>
               <input
-                id="pub-phone"
                 type="tel"
+                inputMode="tel"
                 value={phone}
                 onChange={(e) => setPhone(formatPhone(e.target.value))}
                 placeholder="+55 99999-9999"
-                className="ef-input"
+                className="ef-input tabular-nums"
               />
-            </div>
-
-            <div>
-              <span className="ef-label">Disponibilidade</span>
-              <p className="text-xs text-[var(--ef-muted)]">
-                {assembleia
-                  ? "Você pode selecionar um ou os dois períodos"
-                  : "Selecione os turnos em que você pode ajudar"}
-              </p>
-              {assembleia ? (
-                <div className="mt-3 flex gap-3">
-                  {slots.map((slot) => {
-                    const isSelected = selectedSlots.includes(slot.id);
-                    return (
-                      <button
-                        key={slot.id}
-                        type="button"
-                        onClick={() => toggleSlot(slot.id)}
-                        aria-pressed={isSelected}
-                        className={`flex-1 rounded-tile border px-4 py-4 text-center text-sm font-semibold transition ${
-                          isSelected
-                            ? "border-[var(--ef-accent)] bg-[var(--ef-accent-soft)] text-[var(--ef-accent-strong)]"
-                            : "border-slate-200 bg-[var(--ef-tile)] text-[var(--ef-text-2)] hover:border-[var(--ef-faint)]"
-                        }`}
-                      >
-                        {slot.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  {slots.map((slot) => {
-                    const isSelected = selectedSlots.includes(slot.id);
-                    return (
-                      <button
-                        key={slot.id}
-                        type="button"
-                        onClick={() => toggleSlot(slot.id)}
-                        aria-pressed={isSelected}
-                        className={`rounded-tile border px-3 py-3 text-left transition ${
-                          isSelected
-                            ? "border-[var(--ef-accent)] bg-[var(--ef-accent-soft)] font-medium text-[var(--ef-accent-strong)]"
-                            : "border-slate-200 bg-[var(--ef-tile)] text-[var(--ef-text-2)] hover:border-[var(--ef-faint)]"
-                        }`}
-                      >
-                        <span className="block text-xs font-semibold uppercase tracking-wide opacity-60">
-                          {slot.day}
-                        </span>
-                        <span className="mt-0.5 block">{slot.period}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            </label>
           </div>
 
+          {/* Tactile Availability Matrix */}
+          <section
+            className="flex flex-col gap-3 rounded-card border border-[var(--ef-border)] bg-[var(--ef-card)] p-4"
+            aria-labelledby="disponibilidade-title"
+          >
+            <div className="flex flex-col gap-1">
+              <h2
+                id="disponibilidade-title"
+                className="font-display text-title-md text-[var(--ef-text)]"
+              >
+                Sua disponibilidade
+              </h2>
+              <p className="text-xs leading-4 text-[var(--ef-muted)]">
+                {assembleia
+                  ? "Você pode selecionar um ou os dois períodos"
+                  : "Toque nos turnos em que você pode ajudar."}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {slotGroups.map((group) => {
+                const dateLabel = group.day
+                  ? eventDayDateLabel(group.day, evento?.data_evento).slice(0, 5)
+                  : "";
+                return (
+                  <div key={group.key} className="flex flex-col gap-1">
+                    {group.day && (
+                      <span className="text-[11px] font-semibold uppercase leading-[14px] tracking-[0.4px] text-[var(--ef-text-2)]">
+                        <span>{group.day}</span>
+                        {dateLabel && ` · ${dateLabel}`}
+                      </span>
+                    )}
+                    <div className="grid grid-cols-2 gap-2">
+                      {group.slots.map((slot) => {
+                        const isSelected = selectedSlots.includes(slot.id);
+                        return (
+                          <button
+                            key={slot.id}
+                            type="button"
+                            onClick={() => toggleSlot(slot.id)}
+                            aria-pressed={isSelected}
+                            className={`flex items-center justify-between gap-2 rounded-full border px-3 py-2 text-left transition-colors ${
+                              isSelected
+                                ? "border-[var(--ef-accent)] bg-[var(--ef-secondary-container)] text-[var(--ef-on-secondary-container)]"
+                                : "border-[var(--ef-border)] bg-[var(--ef-tile)] text-[var(--ef-text-2)] hover:bg-[var(--ef-hover)]"
+                            }`}
+                          >
+                            <span className="text-sm font-semibold leading-5">
+                              {slot.period || slot.label}
+                            </span>
+                            {isSelected ? (
+                              <i
+                                className="fi fi-rr-check-circle shrink-0 text-[18px]"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                aria-hidden="true"
+                                className="shrink-0 opacity-40"
+                              >
+                                <circle cx="12" cy="12" r="9" />
+                              </svg>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
           {error && (
-            <div role="alert" className="ef-alert ef-alert-danger mt-4">
+            <div role="alert" className="ef-alert ef-alert-danger">
               {error}
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="ef-btn ef-btn-primary ef-btn-block ef-btn-lg mt-6"
+          {/* Sticky Bottom Submit Bar */}
+          <footer
+            className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-[var(--ef-border)] px-4 py-3 backdrop-blur-md"
+            style={{ background: "color-mix(in srgb, var(--ef-bg) 95%, transparent)" }}
           >
-            {submitting ? "Cadastrando..." : "Cadastrar"}
-          </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="ef-btn ef-btn-primary w-full"
+            >
+              {submitting ? "Cadastrando..." : "Confirmar disponibilidade"}
+              <i className="fi fi-rr-check" aria-hidden="true" />
+            </button>
+          </footer>
         </form>
-      </div>
+      </main>
     </div>
   );
 }

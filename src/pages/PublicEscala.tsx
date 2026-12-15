@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { apiGet, ApiError } from "../services/api";
-import { dayTheme, formatEventoDate, formatEventoNome, isShiftHappeningNow, sortScheduleBlocks, sortShifts } from "../utils/helpers";
+import { formatEventoNome, isShiftHappeningNow, sortScheduleBlocks, sortShifts } from "../utils/helpers";
 import { eventDayDateLabel, weekdayNameFromIso } from "../utils/date";
 import { LiveNowBadge } from "../components/UI";
 import type { DepartmentRef, Evento } from "../types";
@@ -46,6 +46,9 @@ interface DbAssignedRow {
   manual_name: string | null;
 }
 
+const PERIOD_PILL_CLASS =
+  "rounded-full bg-[var(--ef-tile)] px-2 py-0.5 text-[11px] font-semibold tracking-[0.4px] text-[var(--ef-text-2)] tabular-nums";
+
 export default function PublicEscala() {
   const { slug } = useParams<{ slug: string }>();
   const [department, setDepartment] = useState<Pick<DepartmentRef, "id" | "name"> | null>(null);
@@ -54,6 +57,7 @@ export default function PublicEscala() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [query, setQuery] = useState("");
   // Relógio do navegador: reavalia a cada 30s para o badge "Agora" entrar/sair
   // sozinho quando o turno começa ou termina.
   const [now, setNow] = useState(() => new Date());
@@ -204,113 +208,190 @@ export default function PublicEscala() {
   const allDays = Array.from(new Set(schedule.map((block) => block.day)));
   const days = allDays.length > 1 ? allDays.filter((day) => day !== "Dia do Evento") : allDays;
 
+  const normalizedQuery = query.trim().toLowerCase();
+
+  function shiftMatchesQuery(shift: PublicShift): boolean {
+    if (!normalizedQuery) return true;
+    const names = [...shift.volunteers, ...shift.manualNames]
+      .filter((name): name is string => Boolean(name))
+      .join(" ")
+      .toLowerCase();
+    return names.includes(normalizedQuery);
+  }
+
   return (
-    <div className="min-h-screen bg-[var(--ef-bg)] px-4 py-8 md:py-12">
-      <div className="mx-auto max-w-2xl">
-        <div className="mb-6 text-center">
-          <div className="ef-empty-icon mx-auto !bg-[var(--ef-accent-soft)] !text-[var(--ef-accent-strong)]">
-            <i className="fi fi-rr-calendar-lines text-2xl" />
-          </div>
-          <h1 className="ef-h1 mt-4">Escala Geral</h1>
-          <p className="ef-lead mt-2">
-            Departamento <span className="font-semibold text-[var(--ef-text-2)]">{department?.name}</span>
-          </p>
-          {evento && (
-            <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-sm text-[var(--ef-muted)]">
-              <span className="font-medium text-[var(--ef-text-2)]">{formatEventoNome(evento)}</span>
-              {formatEventoDate(evento) && (
-                <span className="text-xs">
-                  <i className="fi fi-rr-calendar mr-1 text-[10px]" />
-                  {formatEventoDate(evento)}
-                </span>
+    <div className="mx-auto flex min-h-screen max-w-md flex-col">
+      {/* Compact Public Header */}
+      <header
+        className="sticky top-0 z-20 flex flex-col gap-3 border-b border-[var(--ef-border)] px-4 py-3 backdrop-blur-sm"
+        style={{ background: "color-mix(in srgb, var(--ef-bg) 95%, transparent)" }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-tile bg-[var(--ef-secondary-container)] text-[var(--ef-on-secondary-container)]"
+              aria-hidden="true"
+            >
+              <i className="fi fi-rr-calendar text-xl" />
+            </span>
+            <div className="flex min-w-0 flex-col">
+              <h1 className="truncate font-display text-headline-md text-[var(--ef-text)]">
+                Escala Geral{department?.name ? ` · ${department.name}` : ""}
+              </h1>
+              {evento && (
+                <p className="truncate text-xs leading-4 text-[var(--ef-text-2)]">
+                  {formatEventoNome(evento)}
+                </p>
               )}
-            </p>
-          )}
+            </div>
+          </div>
         </div>
 
+        {/* Find Your Shift Search */}
+        <div className="relative flex items-center">
+          <i
+            className="fi fi-rr-search pointer-events-none absolute left-3 text-[var(--ef-text-2)]"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Encontre seu nome na escala..."
+            aria-label="Encontre seu nome na escala"
+            className="ef-input !min-h-[38px] !py-2 !pl-10 !pr-3 text-sm"
+          />
+        </div>
+      </header>
+
+      {/* Main Read-Only Schedule */}
+      <main className="flex flex-col gap-6 px-4 py-4">
         {loadError && (
-          <div className="ef-alert ef-alert-danger mb-6 text-center" role="alert">
+          <div className="ef-alert ef-alert-danger" role="alert">
             {loadError}
           </div>
         )}
 
-        <div className="space-y-8">
-          {days.map((day): ReactNode => {
-            const blocks = schedule.filter((block) => block.day === day);
-            if (blocks.length === 0) return null;
-            // Assembleias usam "Dia do Evento"; mostramos o dia da semana real.
-            const dayLabel =
-              day === "Dia do Evento" ? weekdayNameFromIso(evento?.data_evento) || day : day;
-            const theme = dayTheme[dayLabel] || dayTheme[day] || dayTheme["Sexta-feira"];
-            const dateLabel = eventDayDateLabel(day, evento?.data_evento);
+        {days.map((day): ReactNode => {
+          const blocks = schedule.filter((block) => block.day === day);
+          if (blocks.length === 0) return null;
+          // Assembleias usam "Dia do Evento"; mostramos o dia da semana real.
+          const dayLabel =
+            day === "Dia do Evento" ? weekdayNameFromIso(evento?.data_evento) || day : day;
+          const dateLabel = eventDayDateLabel(day, evento?.data_evento);
+          const dayHasShifts = blocks.some((block) => block.shifts.length > 0);
+
+          if (!dayHasShifts) {
+            // Dia ainda sem nenhuma designação publicada.
             return (
-              <section key={day}>
-                <h2
-                  className="mb-3 text-lg font-bold tracking-tight"
-                  style={{ color: theme.color }}
-                >
-                  {dayLabel}
-                  {dateLabel && (
-                    <span className="text-sm font-normal text-[var(--ef-muted)]"> - {dateLabel}</span>
-                  )}
-                </h2>
-                <div className="grid gap-3">
-                  {blocks.map((block) => (
-                    <div key={block.id} className="ef-card p-5">
-                      <div className="mb-3 flex items-center justify-between border-b border-[var(--ef-border)] pb-3">
-                        <span className="ef-h3">{block.period}</span>
-                        {block.responsible && (
-                          <span className="ef-meta">Resp.: {block.responsible}</span>
-                        )}
-                      </div>
-                      <div className="space-y-2">
-                        {block.shifts.map((shift) => {
-                          const live = isShiftHappeningNow(block.day, shift, now);
-                          return (
-                            <div
-                              key={shift.id}
-                              className={`rounded-tile px-4 py-3 transition ${
-                                live ? "border-2" : "border border-transparent"
-                              }`}
-                              style={
-                                live
-                                  ? { backgroundColor: theme.soft, borderColor: theme.color }
-                                  : { backgroundColor: "var(--ef-tile)" }
-                              }
-                            >
-                              <div className="flex items-start justify-between gap-3">
-                                <p className="text-sm font-semibold text-[var(--ef-text)]">
-                                  {shift.start}{" "}
-                                  <span className="font-normal text-[var(--ef-muted)]">até</span>{" "}
-                                  {shift.end}
-                                </p>
-                                {live && (
-                                  <LiveNowBadge color={theme.color} backgroundColor={theme.soft} />
-                                )}
-                              </div>
-                              {shift.description && (
-                                <p className="mt-0.5 text-xs text-[var(--ef-muted)]">{shift.description}</p>
-                              )}
-                              <p className="mt-1 text-sm text-[var(--ef-text-2)]">
-                                {shift.volunteers.length || shift.manualNames.length
-                                  ? [
-                                      ...shift.volunteers,
-                                      ...shift.manualNames.map((name) => name + " (Avulso)"),
-                                    ].join(", ")
-                                  : "Aguardando escala"}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
+              <section key={day} className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-display text-title-md text-success">
+                    {dayLabel}
+                    {dateLabel && <span> · {dateLabel}</span>}
+                  </h2>
+                  <span className={PERIOD_PILL_CLASS}>Em breve</span>
+                </div>
+                <div className="ef-card p-4 text-center">
+                  <p className="text-xs leading-4 text-[var(--ef-text-2)]">
+                    Nenhuma designação publicada para {dayLabel.toLowerCase()} ainda.
+                  </p>
                 </div>
               </section>
             );
-          })}
-        </div>
-      </div>
+          }
+
+          return (
+            <section key={day} className="flex flex-col gap-3">
+              {blocks.map((block, blockIndex) => {
+                const visibleShifts = block.shifts.filter(shiftMatchesQuery);
+                return (
+                  <div key={block.id} className="flex flex-col gap-3">
+                    {blockIndex === 0 ? (
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="font-display text-title-md text-[var(--ef-accent-strong)]">
+                          {dayLabel}
+                          {dateLabel && <span> · {dateLabel}</span>}
+                        </h2>
+                        <span className={`ef-shift-period ${PERIOD_PILL_CLASS}`}>
+                          {block.period}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <span className={`ef-shift-period ${PERIOD_PILL_CLASS}`}>
+                          {block.period}
+                        </span>
+                        <span className="h-px flex-1 bg-[var(--ef-border)]" aria-hidden="true" />
+                      </div>
+                    )}
+
+                    {visibleShifts.map((shift) => {
+                      const live = isShiftHappeningNow(block.day, shift, now);
+                      const names = [
+                        ...shift.volunteers,
+                        ...shift.manualNames.map((name) => name + " (Avulso)"),
+                      ];
+                      return (
+                        <article
+                          key={shift.id}
+                          className="ef-card flex flex-col gap-3 p-3"
+                          data-names={names.join(" ").toLowerCase()}
+                          style={
+                            live
+                              ? {
+                                  borderColor: "var(--ef-accent)",
+                                  background: "var(--ef-accent-soft)",
+                                }
+                              : undefined
+                          }
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-title-md font-semibold tabular-nums text-[var(--ef-text)]">
+                              {shift.start} – {shift.end}
+                            </p>
+                            <div className="flex items-center gap-2">
+                              {live && (
+                                <LiveNowBadge
+                                  color="var(--ef-accent-strong)"
+                                  backgroundColor="var(--ef-accent-soft)"
+                                />
+                              )}
+                              {shift.description && (
+                                <span className={PERIOD_PILL_CLASS}>{shift.description}</span>
+                              )}
+                            </div>
+                          </div>
+                          {names.length > 0 ? (
+                            <div className="flex flex-wrap gap-2">
+                              {names.map((name) => (
+                                <span
+                                  key={name}
+                                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ef-secondary-container)] px-3 py-1 text-[var(--ef-on-secondary-container)]"
+                                >
+                                  <span
+                                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ef-accent)]"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="text-sm font-semibold leading-5">{name}</span>
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-xs leading-4 text-[var(--ef-muted)]">
+                              Aguardando escala
+                            </p>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </section>
+          );
+        })}
+      </main>
     </div>
   );
 }

@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import GoogleLoginButton from "../components/GoogleLoginButton";
-import LGPDModal from "../components/LGPDModal";
 import BrandLogo from "../components/BrandLogo";
 import { capitalizeFirst } from "../utils/text";
 
@@ -28,14 +27,13 @@ export default function Login() {
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [lgpdAccepted, setLgpdAccepted] = useState(false);
-  const [showLGPD, setShowLGPD] = useState(false);
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#172233]">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--ef-bg)]">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--ef-accent)] border-t-transparent" />
-          <p className="text-sm text-[#c7cad1]">Carregando...</p>
+          <p className="text-sm text-[var(--ef-muted)]">Carregando...</p>
         </div>
       </div>
     );
@@ -122,131 +120,220 @@ export default function Login() {
   }
 
   return (
-    <div className="grid min-h-screen bg-white lg:grid-cols-2">
-      <section className="order-1 flex items-center justify-center bg-white px-5 py-8 sm:px-12 sm:py-12 lg:px-16">
-        <div className="w-full max-w-md">
-          <div className="mb-6 sm:mb-8">
-            <BrandLogo className="mx-auto h-auto w-48 sm:w-56" />
-          </div>
+    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-between gap-6 px-4 py-6">
+      {/* Brand Header */}
+      <header className="flex flex-col items-center gap-3 pt-6 text-center">
+        <h1 className="sr-only">EscalaFácil</h1>
+        <BrandLogo className="mx-auto w-44" />
+        <p className="text-sm leading-5 text-[var(--ef-muted)]">
+          Organize turnos, voluntários e departamentos em um só lugar.
+        </p>
+      </header>
 
-          <div className="ef-tabs mb-6">
-            <button type="button" onClick={() => switchMode("login")} className={`ef-tab ${mode === "login" ? "is-active" : ""}`}>
-              Login
-            </button>
-            <button type="button" onClick={() => switchMode("signup")} className={`ef-tab ${mode === "signup" ? "is-active" : ""}`}>
-              Cadastro
-            </button>
-          </div>
-
-          <GoogleLoginButton disabled={submitting} />
-
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200" /></div>
-            <div className="relative flex justify-center text-sm"><span className="bg-white px-3 text-[var(--ef-faint)]">ou</span></div>
-          </div>
-
-          {mode === "login" ? (
-            <form onSubmit={handleLoginSubmit}>
-              <div className="space-y-4">
-                <label className="block">
-                  <span className="ef-label">E-mail</span>
-                  <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="seu@email.com" className="ef-input" autoComplete="email" />
-                </label>
-                <label className="block">
-                  <span className="ef-label">Senha</span>
-                  <div className="relative">
-                    <input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Sua senha" className="ef-input pr-12" autoComplete="current-password" />
-                    <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPassword} className="absolute inset-y-0 right-0 flex items-center px-4 text-[var(--ef-faint)] transition hover:text-[var(--ef-text-2)]">
-                      <i className={`fi ${showPassword ? "fi-rr-eye-crossed" : "fi-rr-eye"}`} aria-hidden="true" />
-                    </button>
-                  </div>
-                </label>
-              </div>
-
-              {error && <p role="alert" className="ef-alert ef-alert-danger mt-4">{error}</p>}
-              {notice && <p className="ef-alert ef-alert-ok mt-4">{notice}</p>}
-
-              <button type="submit" disabled={submitting} className="ef-btn ef-btn-primary ef-btn-block ef-btn-lg mt-6">
-                {submitting && <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#172233] border-t-transparent" />}
-                {submitting ? "Entrando..." : "Entrar"}
-              </button>
-
-              <button type="button" onClick={handleForgotPassword} disabled={submitting} className="mt-4 w-full text-center text-sm font-medium text-[var(--ef-muted)] transition hover:text-[var(--ef-accent-strong)] disabled:opacity-50">
-                Esqueci minha senha
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleSignUpSubmit}>
-              <div className="space-y-4">
-                <label className="block">
-                  <span className="ef-label">Nome completo</span>
-                  <input type="text" value={name} onChange={(event) => setName(capitalizeFirst(event.target.value))} placeholder="Seu nome" className="ef-input" autoComplete="name" />
-                </label>
-                <label className="block">
-                  <span className="ef-label">E-mail</span>
-                  <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="seu@email.com" className="ef-input" autoComplete="email" />
-                </label>
-                <label className="block">
-                  <span className="ef-label">Senha</span>
-                  <div className="relative">
-                    <input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Mínimo de 6 caracteres" className="ef-input pr-12" autoComplete="new-password" />
-                    <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPassword} className="absolute inset-y-0 right-0 flex items-center px-4 text-[var(--ef-faint)] transition hover:text-[var(--ef-text-2)]">
-                      <i className={`fi ${showPassword ? "fi-rr-eye-crossed" : "fi-rr-eye"}`} aria-hidden="true" />
-                    </button>
-                  </div>
-                </label>
-              </div>
-
-              <label className="mt-5 flex cursor-pointer items-start gap-3">
-                <input type="checkbox" checked={lgpdAccepted} onChange={(e) => setLgpdAccepted(e.target.checked)} className="mt-0.5 h-5 w-5 rounded border-slate-300 text-[var(--ef-accent)] focus:ring-[var(--ef-accent)]" />
-                <span className="text-sm text-[var(--ef-text-2)]">
-                  Aceito as{" "}
-                  <button type="button" onClick={(e) => { e.preventDefault(); setShowLGPD(true); }} className="font-semibold text-[var(--ef-accent-strong)] underline hover:underline">
-                    Políticas de Privacidade e LGPD
-                  </button>
-                </span>
-              </label>
-
-              {error && <p role="alert" className="ef-alert ef-alert-danger mt-4">{error}</p>}
-              {notice && <p className="ef-alert ef-alert-ok mt-4">{notice}</p>}
-
-              <button type="submit" disabled={submitting} className="ef-btn ef-btn-primary ef-btn-block ef-btn-lg mt-6">
-                {submitting && <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#172233] border-t-transparent" />}
-                {submitting ? "Criando conta..." : "Criar conta"}
-              </button>
-            </form>
-          )}
+      <main className="flex flex-col gap-4">
+        {/* Segmented tabs */}
+        <div role="tablist" aria-label="Modo de acesso" className="ef-tabs">
+          <button
+            type="button"
+            role="tab"
+            id="tab-login"
+            aria-selected={mode === "login"}
+            aria-controls="panel-login"
+            onClick={() => switchMode("login")}
+            className={`ef-tab ${mode === "login" ? "is-active" : ""}`}
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-cadastro"
+            aria-selected={mode === "signup"}
+            aria-controls="panel-cadastro"
+            onClick={() => switchMode("signup")}
+            className={`ef-tab ${mode === "signup" ? "is-active" : ""}`}
+          >
+            Cadastro
+          </button>
         </div>
-      </section>
 
-      <section className="hidden items-center bg-[#172233] px-6 py-14 sm:px-12 lg:order-2 lg:flex lg:px-20">
-        <div className="max-w-lg">
-          <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--ef-accent)]">Organização simples</span>
-          <h2 className="mt-4 text-3xl font-bold leading-[1.15] tracking-tight text-white sm:text-[40px]">
-            Tudo o que sua equipe precisa para cuidar do dia.
-          </h2>
-          <p className="mt-5 text-base leading-7 text-slate-300">
-            Centralize a programação de escalas, acompanhe voluntários e mantenha a boa organização em um só lugar,
-            com informações claras para todo o departamento.
-          </p>
-          <div className="mt-8 space-y-3">
-            {[
-              "Feito para organizar o trabalho dos departamentos",
-              "Escala compartilhada com um link só",
-              "Voluntários confirmam presença pelo celular",
-            ].map((item) => (
-              <div key={item} className="flex items-center gap-3 text-sm font-semibold text-white">
-                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[var(--ef-accent-soft)] text-[var(--ef-accent)]">
-                  <i className="fi fi-rr-check" />
-                </span>
-                {item}
-              </div>
-            ))}
-          </div>
+        <GoogleLoginButton disabled={submitting} />
+
+        {/* Divider */}
+        <div className="flex items-center gap-3">
+          <span className="h-px flex-1 bg-[var(--ef-border)]" aria-hidden="true" />
+          <span className="text-xs leading-4 text-[var(--ef-muted)]">ou com e-mail</span>
+          <span className="h-px flex-1 bg-[var(--ef-border)]" aria-hidden="true" />
         </div>
-      </section>
 
-      {showLGPD && <LGPDModal onClose={() => setShowLGPD(false)} />}
+        {mode === "login" ? (
+          <form
+            id="panel-login"
+            role="tabpanel"
+            aria-labelledby="tab-login"
+            onSubmit={handleLoginSubmit}
+            className="flex flex-col gap-4"
+          >
+            <label className="block">
+              <span className="ef-label">E-mail</span>
+              <input
+                type="email"
+                inputMode="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="seu@email.com"
+                className="ef-input"
+                autoComplete="email"
+              />
+            </label>
+
+            <div className="flex flex-col">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="login-password"
+                  className="text-sm font-semibold leading-5 text-[var(--ef-text)]"
+                >
+                  Senha
+                </label>
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  disabled={submitting}
+                  className="text-xs font-medium text-[var(--ef-accent-strong)] transition hover:underline disabled:opacity-50"
+                >
+                  Esqueci minha senha
+                </button>
+              </div>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Sua senha"
+                  className="ef-input !pr-12"
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                  aria-pressed={showPassword}
+                  className="absolute inset-y-0 right-0 flex items-center px-4 text-[var(--ef-faint)] transition hover:text-[var(--ef-text)]"
+                >
+                  <i className={`fi ${showPassword ? "fi-rr-eye-crossed" : "fi-rr-eye"}`} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {error && <p role="alert" className="ef-alert ef-alert-danger">{error}</p>}
+            {notice && <p className="ef-alert ef-alert-ok">{notice}</p>}
+
+            <button type="submit" disabled={submitting} className="ef-btn ef-btn-primary ef-btn-block ef-btn-lg">
+              {submitting && (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--ef-accent-ink)] border-t-transparent" />
+              )}
+              {submitting ? "Entrando..." : "Entrar"}
+            </button>
+          </form>
+        ) : (
+          <form
+            id="panel-cadastro"
+            role="tabpanel"
+            aria-labelledby="tab-cadastro"
+            onSubmit={handleSignUpSubmit}
+            className="flex flex-col gap-4"
+          >
+            <label className="block">
+              <span className="ef-label">Nome completo</span>
+              <input
+                type="text"
+                value={name}
+                onChange={(event) => setName(capitalizeFirst(event.target.value))}
+                placeholder="Seu nome"
+                className="ef-input"
+                autoComplete="name"
+              />
+            </label>
+            <label className="block">
+              <span className="ef-label">E-mail</span>
+              <input
+                type="email"
+                inputMode="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="seu@email.com"
+                className="ef-input"
+                autoComplete="email"
+              />
+            </label>
+            <label className="block">
+              <span className="ef-label">Criar senha</span>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Mínimo de 6 caracteres"
+                  className="ef-input !pr-12"
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                  aria-pressed={showPassword}
+                  className="absolute inset-y-0 right-0 flex items-center px-4 text-[var(--ef-faint)] transition hover:text-[var(--ef-text)]"
+                >
+                  <i className={`fi ${showPassword ? "fi-rr-eye-crossed" : "fi-rr-eye"}`} aria-hidden="true" />
+                </button>
+              </div>
+            </label>
+
+            <label className="flex cursor-pointer items-start gap-2">
+              <input
+                type="checkbox"
+                checked={lgpdAccepted}
+                onChange={(e) => setLgpdAccepted(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--ef-border)] accent-[var(--ef-accent)]"
+              />
+              <span className="text-xs leading-4 text-[var(--ef-muted)]">
+                Aceito as{" "}
+                <Link
+                  to="/politica-de-privacidade"
+                  onClick={(event) => event.stopPropagation()}
+                  className="font-semibold text-[var(--ef-accent-strong)] underline hover:underline"
+                >
+                  Políticas de Privacidade e LGPD
+                </Link>
+              </span>
+            </label>
+
+            {error && <p role="alert" className="ef-alert ef-alert-danger">{error}</p>}
+            {notice && <p className="ef-alert ef-alert-ok">{notice}</p>}
+
+            <button type="submit" disabled={submitting} className="ef-btn ef-btn-primary ef-btn-block ef-btn-lg">
+              {submitting && (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--ef-accent-ink)] border-t-transparent" />
+              )}
+              {submitting ? "Criando conta..." : "Criar conta"}
+            </button>
+          </form>
+        )}
+      </main>
+
+      <footer className="pb-1 text-center">
+        <p className="text-xs leading-4 text-[var(--ef-muted)]">
+          Ao continuar, você concorda com a{" "}
+          <Link
+            to="/politica-de-privacidade"
+            className="font-semibold text-[var(--ef-accent-strong)] hover:underline"
+          >
+            Política de Privacidade
+          </Link>
+          .
+        </p>
+      </footer>
     </div>
   );
 }

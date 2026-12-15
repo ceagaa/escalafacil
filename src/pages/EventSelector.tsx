@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useEvent } from "../context/EventContext";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -12,7 +12,9 @@ import { createStandardDepartmentsForEvento } from "../services/departmentServic
 import { getEventoTipoLabel, formatEventoNome, formatEventoDate } from "../utils/helpers";
 import { UfCityFields, IdentificacoesFields, maskIdentificacao } from "../components/EventFormFields";
 import DateFieldBR from "../components/DateFieldBR";
+import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
+import { useModalDismiss } from "../hooks/useModalDismiss";
 import type { Cidade, Estado, Evento, EventoTipo } from "../types";
 
 const EVENT_TYPES: { value: string; label: string }[] = [
@@ -92,9 +94,6 @@ export default function EventSelector() {
   const [cidades, setCidades] = useState<Cidade[]>([]);
   const [loadingCidades, setLoadingCidades] = useState(false);
 
-  const [contextMenu, setContextMenu] = useState<string | null>(null);
-  const contextMenuRef = useRef<HTMLDivElement>(null);
-
   const [createModal, setCreateModal] = useState(false);
   const [editModal, setEditModal] = useState<Evento | null>(null);
   const [editForm, setEditForm] = useState<EventFormState>({ tipo: "", estado: "", cidade: "", data_evento: "" });
@@ -112,6 +111,14 @@ export default function EventSelector() {
   });
   const [identificacoes, setIdentificacoesState] = useState<string[]>([""]);
   const [cityValid, setCityValid] = useState(false);
+
+  // Saída padrão dos dois modais: animam (120ms) antes de fechar. O submit
+  // roda primeiro (mantém o estado "Criando..."/"Salvando..." visível) e a
+  // animação acontece no fechamento de sucesso.
+  const createDismiss = useModalDismiss();
+  const editDismiss = useModalDismiss();
+  const closeCreateModal = () => void createDismiss.dismiss(() => setCreateModal(false));
+  const closeEditModal = () => void editDismiss.dismiss(() => setEditModal(null));
 
   const isAssembleia = ASSEMBLEIA_TYPES.includes(form.tipo);
   const isCongreso = form.tipo === "congresso_regional";
@@ -183,16 +190,6 @@ export default function EventSelector() {
     fetchCidades(editForm.estado).then(setCidades);
   }, [editForm.estado]);
 
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (contextMenuRef.current && !contextMenuRef.current.contains(e.target as Node)) {
-        setContextMenu(null);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
   function resetCreateForm() {
     setForm({ tipo: "", estado: "", cidade: "", data_evento: "" });
     setIdentificacoesState([""]);
@@ -251,7 +248,7 @@ export default function EventSelector() {
       } catch (deptErr) {
         console.error("Erro ao criar departamentos padrão:", deptErr);
       }
-      setCreateModal(false);
+      closeCreateModal();
       selectDepartment(null);
       selectEvent(evento);
     } catch (err) {
@@ -290,9 +287,7 @@ export default function EventSelector() {
     return isCreator(evento) || isCoordinator(evento);
   }
 
-  function openEditModal(e: React.MouseEvent, evento: Evento) {
-    e.stopPropagation();
-    setContextMenu(null);
+  function openEditModal(evento: Evento) {
     const ids = (evento.circuito || "").split(" / ").map((s) => s.trim()).filter(Boolean);
     setEditForm({
       tipo: evento.tipo,
@@ -328,7 +323,7 @@ export default function EventSelector() {
             : ev
         )
       );
-      setEditModal(null);
+      closeEditModal();
     } catch {
     } finally {
       setEditLoading(false);
@@ -421,10 +416,10 @@ export default function EventSelector() {
         </div>
       )}
 
-      <div className="flex gap-3 pt-2">
+      <div className="!mt-6 flex gap-3">
         <button
           type="button"
-          onClick={() => setCreateModal(false)}
+          onClick={closeCreateModal}
           className="ef-btn ef-btn-outline flex-1"
         >
           Cancelar
@@ -550,48 +545,29 @@ export default function EventSelector() {
                 {/* Menu kebab: quem pode excluir vê o menu (criador ou
                     coordenador). A edição continua exclusiva do criador. */}
                 {canDeleteEvento(evento) && (
-                    <div className="relative" ref={contextMenuRef}>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setContextMenu(contextMenu === evento.id ? null : evento.id);
-                        }}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ef-faint)] transition hover:bg-[var(--ef-card)] hover:text-[var(--ef-text-2)]"
-                        aria-label="Opções do evento"
-                      >
-                        <i className="fi fi-rr-menu-dots-vertical text-base" />
-                      </button>
-                      {contextMenu === evento.id && (
-                        <div className="ef-menu absolute right-0 top-full z-20 mt-1 w-44 overflow-hidden py-1">
-                          {isCreator(evento) && (
-                            <button
-                              type="button"
-                              onClick={(e) => openEditModal(e, evento)}
-                              className="ef-menu-item"
-                            >
-                              <i className="fi fi-rr-edit text-xs text-[var(--ef-faint)]" />
-                              Editar
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setContextMenu(null);
-                              setDeleteError("");
-                              setDeleteModal(evento);
-                            }}
-                            className="ef-menu-item !text-[var(--ef-danger)] hover:!bg-[var(--ef-danger-soft)]"
-                            aria-label={`Excluir evento ${formatEventoNome(evento)}`}
-                            title="Excluir"
-                          >
-                            <i className="fi fi-rr-trash text-xs" />
-                            Excluir
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                  <ActionMenu
+                    label="Opções do evento"
+                    triggerClassName="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ef-faint)] transition hover:bg-[var(--ef-card)] hover:text-[var(--ef-text-2)]"
+                    items={[
+                      ...(isCreator(evento)
+                        ? [{
+                            label: "Editar",
+                            iconClass: "fi fi-rr-edit text-xs text-[var(--ef-faint)]",
+                            onSelect: () => openEditModal(evento),
+                          }]
+                        : []),
+                      {
+                        label: "Excluir",
+                        iconClass: "fi fi-rr-trash text-xs",
+                        danger: true,
+                        ariaLabel: `Excluir evento ${formatEventoNome(evento)}`,
+                        onSelect: () => {
+                          setDeleteError("");
+                          setDeleteModal(evento);
+                        },
+                      },
+                    ]}
+                  />
                 )}
               </div>
             ))
@@ -614,13 +590,13 @@ export default function EventSelector() {
       </div>
 
       {createModal && (
-        <div className="ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div className="ef-modal-panel w-full max-w-lg p-6">
+        <div className={`ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4${createDismiss.closing ? " is-closing" : ""}`}>
+          <div className={`ef-modal-panel w-full max-w-lg p-6${createDismiss.closing ? " is-closing" : ""}`}>
             <div className="flex items-center justify-between">
               <h3 className="ef-h2">Criar Evento</h3>
               <button
                 type="button"
-                onClick={() => setCreateModal(false)}
+                onClick={closeCreateModal}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ef-muted)] transition hover:bg-[var(--ef-hover)] hover:text-[var(--ef-text)]"
                 aria-label="Fechar"
               >
@@ -633,13 +609,13 @@ export default function EventSelector() {
       )}
 
       {editModal && (
-        <div className="ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div className="ef-modal-panel w-full max-w-lg p-6">
+        <div className={`ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4${editDismiss.closing ? " is-closing" : ""}`}>
+          <div className={`ef-modal-panel w-full max-w-lg p-6${editDismiss.closing ? " is-closing" : ""}`}>
             <div className="flex items-center justify-between">
               <h3 className="ef-h2">Editar Evento</h3>
               <button
                 type="button"
-                onClick={() => setEditModal(null)}
+                onClick={closeEditModal}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ef-muted)] transition hover:bg-[var(--ef-hover)] hover:text-[var(--ef-text)]"
                 aria-label="Fechar"
               >
@@ -704,10 +680,10 @@ export default function EventSelector() {
                 disabled={editLoading}
               />
 
-              <div className="flex gap-3 pt-2">
+              <div className="!mt-6 flex gap-3">
                 <button
                   type="button"
-                  onClick={() => setEditModal(null)}
+                  onClick={closeEditModal}
                   className="ef-btn ef-btn-outline flex-1"
                 >
                   Cancelar

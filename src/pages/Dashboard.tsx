@@ -7,12 +7,13 @@ import {
   createDepartment,
   claimDepartmentForEvento,
   getEventoDepartmentOwner,
-  revokeDepartmentCoordinator,
 } from "../services/departmentService";
 import { linkDepartmentToEvento } from "../services/eventService";
 import { formatEventoNome, formatEventoDate } from "../utils/helpers";
 import { capitalizeFirst } from "../utils/text";
 import ConfirmModal from "../components/ConfirmModal";
+import { useModalDismiss } from "../hooks/useModalDismiss";
+import ShareActions from "../components/ShareActions";
 import { Skeleton, SkeletonStat } from "../components/Skeleton";
 import {
   fetchEventDepartments,
@@ -30,6 +31,107 @@ async function fetchDeptStats(departmentId: string, eventoTipo?: string | null):
     volunteers: stats?.volunteers ?? 0,
     shifts: stats?.shifts ?? 0,
   };
+}
+
+interface ShiftCoverage {
+  id: string;
+  day: string;
+  period: string;
+  start: string;
+  end: string;
+  description: string;
+  vagas: number;
+  filled: number;
+  open: number;
+}
+
+interface DeptCoverage {
+  total: number;
+  filled: number;
+  open: number;
+  openShifts: ShiftCoverage[];
+}
+
+interface DbCoverageShift {
+  id: string;
+  block_id: string;
+  start_time: string;
+  end_time: string;
+  description?: string | null;
+  vagas?: number | null;
+}
+
+const COVERAGE_DAY_ORDER = ["Sexta-feira", "Sábado", "Domingo", "Dia do Evento"];
+const COVERAGE_PERIOD_ORDER = ["Manhã", "Tarde", "Noite"];
+
+/**
+ * Cobertura de vagas da escala: lê a escala pública (somente leitura) e cruza
+ * turnos x designações. Serve para os KPIs acionáveis do Resumo sem depender
+ * de um endpoint novo no Worker.
+ */
+async function fetchDeptCoverage(departmentId: string, eventoTipo?: string | null): Promise<DeptCoverage> {
+  const payload = await apiGet<{
+    blocks?: { id: string; day: string; period: string }[];
+    shifts?: DbCoverageShift[];
+    assignments?: { shift_id: string; volunteer_id?: string | null; manual_name?: string | null }[];
+  }>(`/api/public/departments/${encodeURIComponent(departmentId)}/schedule`);
+
+  const eventDays = eventoTipo === "congresso_regional"
+    ? ["Sexta-feira", "Sábado", "Domingo"]
+    : ["Dia do Evento"];
+
+  const blocks = new Map((payload?.blocks ?? []).map((block) => [block.id, block]));
+  const assignedByShift = new Map<string, number>();
+  for (const assignment of payload?.assignments ?? []) {
+    assignedByShift.set(assignment.shift_id, (assignedByShift.get(assignment.shift_id) ?? 0) + 1);
+  }
+
+  let total = 0;
+  let filledTotal = 0;
+  const openShifts: ShiftCoverage[] = [];
+
+  for (const shift of payload?.shifts ?? []) {
+    const block = blocks.get(shift.block_id);
+    if (!block || !eventDays.includes(block.day)) continue;
+
+    const vagas = Math.max(0, Number(shift.vagas ?? 0));
+    const filled = assignedByShift.get(shift.id) ?? 0;
+    total += vagas;
+    filledTotal += Math.min(filled, vagas);
+
+    const open = Math.max(0, vagas - filled);
+    if (open > 0) {
+      openShifts.push({
+        id: shift.id,
+        day: block.day,
+        period: block.period,
+        start: shift.start_time,
+        end: shift.end_time,
+        description: shift.description || "",
+        vagas,
+        filled,
+        open,
+      });
+    }
+  }
+
+  const dayRank = (day: string) => {
+    const index = COVERAGE_DAY_ORDER.indexOf(day);
+    return index === -1 ? COVERAGE_DAY_ORDER.length : index;
+  };
+  const periodRank = (period: string) => {
+    const index = COVERAGE_PERIOD_ORDER.indexOf(period);
+    return index === -1 ? COVERAGE_PERIOD_ORDER.length : index;
+  };
+  openShifts.sort((a, b) => {
+    const byDay = dayRank(a.day) - dayRank(b.day);
+    if (byDay !== 0) return byDay;
+    const byPeriod = periodRank(a.period) - periodRank(b.period);
+    if (byPeriod !== 0) return byPeriod;
+    return a.start.localeCompare(b.start);
+  });
+
+  return { total, filled: filledTotal, open: total - filledTotal, openShifts };
 }
 
 
@@ -86,9 +188,9 @@ const CARD_BADGE_LABEL: Record<CardVariant, string> = {
 };
 
 const CARD_ICON_CLASS: Record<CardVariant, string> = {
-  mine: "bg-brand-400/15 text-[var(--ef-accent-strong)]",
-  taken: "bg-amber-50 text-amber-600",
-  available: "bg-brand-400/15 text-[var(--ef-accent-strong)]",
+  mine: "ef-icon-tile",
+  taken: "ef-icon-tile !bg-[var(--ef-warn-soft)] !text-[var(--ef-warn-ink)]",
+  available: "ef-icon-tile",
 };
 
 interface DepartmentCardProps {
@@ -126,18 +228,20 @@ function DepartmentCard({ name, variant, ownerName, disabled, onSelect }: Depart
       disabled={disabled || !interactive}
       aria-label={name}
       title={variant === "taken" ? "Já coordenado por " + ownerName : undefined}
-      className={"group p-5 text-left transition disabled:opacity-60 " + cardClass}
+      className={"group flex flex-col gap-3 p-4 text-left transition disabled:opacity-60 " + cardClass}
     >
       <div className="flex items-center justify-between gap-3">
-        <div className={"flex h-11 w-11 items-center justify-center rounded-2xl " + CARD_ICON_CLASS[variant]}>
+        <span className={CARD_ICON_CLASS[variant]} aria-hidden="true">
           <i className="fi fi-rr-building text-lg" />
-        </div>
+        </span>
         <span className={"ef-badge " + CARD_BADGE_CLASS[variant]}>
           {CARD_BADGE_LABEL[variant]}
         </span>
       </div>
-      <p className="mt-4 text-[15px] font-semibold text-[var(--ef-text)]">{name}</p>
-      <p className="mt-1 text-xs leading-relaxed text-[var(--ef-muted)]">{hint}</p>
+      <div>
+        <p className="ef-h3">{name}</p>
+        <p className="ef-meta mt-1">{hint}</p>
+      </div>
     </button>
   );
 }
@@ -197,19 +301,22 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
   const [toast, setToast] = useState("");
   const [claiming, setClaiming] = useState(false);
   const [deptStats, setDeptStats] = useState<DeptStats | null>(null);
+  const [coverage, setCoverage] = useState<DeptCoverage | null>(null);
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
-  const [revokeStep, setRevokeStep] = useState(0);
-  const [revokeInput, setRevokeInput] = useState("");
   const [showNewDeptModal, setShowNewDeptModal] = useState(false);
   const [newDeptName, setNewDeptName] = useState("");
   const [creatingDept, setCreatingDept] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  // Saída padrão do dialog: anima (120ms) antes de fechar. O submit roda
+  // primeiro (mantém "Criando..." visível) e a animação acontece no sucesso.
+  const { closing, dismiss } = useModalDismiss();
+  const closeNewDeptModal = () => void dismiss(() => setShowNewDeptModal(false));
+
   const departmentId = activeDepartment?.department?.id || activeDepartment?.id || null;
   const grouped = useMemo(() => groupDepartments(deptRecords, user?.id), [deptRecords, user?.id]);
   const departmentSlug = activeDepartment?.department?.slug || "";
   const departmentName = activeDepartment?.department?.name || "";
-  const isCoordinator = activeDepartment?.role === "coordenador";
 
   const activeDepartmentRef = useRef(activeDepartment);
   const userRef = useRef(user);
@@ -296,11 +403,14 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
   }, [eventoId, fetchCoordinatedDepartmentIds]);
 
   useEffect(() => {
-    if (!departmentId) { setDeptStats(null); return; }
+    if (!departmentId) { setDeptStats(null); setCoverage(null); return; }
     let cancelled = false;
     fetchDeptStats(departmentId, activeEvent?.tipo)
       .then((s) => { if (!cancelled) setDeptStats(s); })
       .catch(() => {});
+    fetchDeptCoverage(departmentId, activeEvent?.tipo)
+      .then((c) => { if (!cancelled) setCoverage(c); })
+      .catch(() => { if (!cancelled) setCoverage(null); });
     return () => { cancelled = true; };
   }, [departmentId, activeEvent?.tipo]);
 
@@ -310,6 +420,7 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
     if (eventoId) return;
     setDeptRecords([]);
     setDeptStats(null);
+    setCoverage(null);
     setLoading(false);
   }, [eventoId]);
 
@@ -429,31 +540,6 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
     }
   }
 
-  function handleRevoke() {
-    setRevokeStep(1);
-    setRevokeInput("");
-  }
-
-  function confirmRevokeStep1() {
-    setRevokeStep(2);
-    setRevokeInput("");
-  }
-
-  async function doRevoke() {
-    setRevokeStep(0);
-    if (!departmentId || !user?.id) return;
-    try {
-      await revokeDepartmentCoordinator(departmentId, user.id);
-      selectDepartment(null);
-      await refreshSession();
-      await refreshDeptRecords();
-      showToast("Coordenação revogada. Voltando ao Dashboard...");
-    } catch (err) {
-      console.error("Erro ao revogar coordenação:", err);
-      showToast(readErrMessage(err, "Erro ao revogar coordenação."));
-    }
-  }
-
   async function handleCreateDepartment() {
     const name = capitalizeFirst(newDeptName.trim());
     if (!name || !user?.id) return;
@@ -480,7 +566,7 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
       selectDepartment(
         membership || buildOptimisticMembership(department, eventoId, user.id)
       );
-      setShowNewDeptModal(false);
+      closeNewDeptModal();
       setNewDeptName("");
       showToast("Departamento criado.");
     } catch (err) {
@@ -496,9 +582,6 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
   const scaleLink = departmentSlug ? `${shareBase}/${departmentSlug}/escala` : "";
   const eventLabel = activeEvent ? formatEventoNome(activeEvent) : "";
   const eventDate = activeEvent ? formatEventoDate(activeEvent) : "";
-  // Sem nome de departamento a confirmação em duas etapas perde o sentido:
-  // exigimos que o usuário digite um nome real antes de liberar a revogação.
-  const canConfirmRevoke = departmentName.trim().length > 0 && revokeInput.trim() === departmentName;
 
   if (!departmentId || forcePicker) {
     return (
@@ -508,11 +591,11 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
         )}
 
         {eventLabel && (
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-[var(--ef-muted)]">
-            <span className="font-medium text-[var(--ef-text-2)]">{eventLabel}</span>
+          <p className="ef-meta flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="font-semibold text-[var(--ef-text-2)]">{eventLabel}</span>
             {eventDate && (
-              <span className="text-xs">
-                <i className="fi fi-rr-calendar mr-1 text-[10px]" />
+              <span className="inline-flex items-center gap-1">
+                <i className="fi fi-rr-calendar text-[10px]" aria-hidden="true" />
                 {eventDate}
               </span>
             )}
@@ -584,8 +667,8 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
         )}
 
         {showNewDeptModal && (
-          <div className="ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4">
-            <div role="dialog" aria-modal="true" aria-labelledby="new-dept-title" className="ef-modal-panel w-full max-w-sm p-6">
+          <div className={`ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4${closing ? " is-closing" : ""}`}>
+            <div role="dialog" aria-modal="true" aria-labelledby="new-dept-title" className={`ef-modal-panel w-full max-w-sm p-6${closing ? " is-closing" : ""}`}>
               <h3 id="new-dept-title" className="ef-h2">Novo Departamento</h3>
               <label htmlFor="new-dept-name" className="mt-2 block text-sm leading-relaxed text-[var(--ef-muted)]">
                 Digite o nome do departamento que deseja criar:
@@ -601,7 +684,7 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
                 onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter" && newDeptName.trim()) handleCreateDepartment(); }}
               />
               <div className="mt-6 flex gap-3">
-                <button type="button" onClick={() => setShowNewDeptModal(false)} disabled={creatingDept} className="ef-btn ef-btn-outline flex-1 disabled:opacity-50">
+                <button type="button" onClick={closeNewDeptModal} disabled={creatingDept} className="ef-btn ef-btn-outline flex-1 disabled:opacity-50">
                   Cancelar
                 </button>
                 <button
@@ -626,14 +709,8 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
         <div role="alert" className="app-toast fixed left-1/2 top-6 -translate-x-1/2 rounded-full bg-navy-800 px-5 py-3 text-sm font-semibold text-white shadow-xl">{toast}</div>
       )}
 
-      {eventDate && (
-        <p className="text-xs text-[var(--ef-muted)]">
-          <i className="fi fi-rr-calendar mr-1 text-[10px]" />
-          {eventDate}
-        </p>
-      )}
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-2">
+      {/* KPI grid — card-elevated, label-sm + valor display-lg-mobile */}
+      <section className="grid grid-cols-2 gap-3" aria-label="Indicadores do departamento">
         {loading ? (
           <>
             <SkeletonStat />
@@ -641,85 +718,184 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
           </>
         ) : (
           <>
-            <div className="ef-card p-5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ef-muted)]">Voluntários</p>
-                <i className="fi fi-rr-users text-lg text-[var(--ef-accent-strong)]" />
-              </div>
-              <p className="mt-2 text-2xl font-bold tracking-tight text-[var(--ef-text)]">{deptStats?.volunteers ?? "—"}</p>
-              <p className="text-xs text-[var(--ef-muted)]">ativos</p>
-            </div>
-            <div className="ef-card p-5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ef-muted)]">Turnos</p>
-                <i className="fi fi-rr-calendar-lines text-lg text-[var(--ef-accent-strong)]" />
-              </div>
-              <p className="mt-2 text-2xl font-bold tracking-tight text-[var(--ef-text)]">{deptStats?.shifts ?? "—"}</p>
-              <p className="text-xs text-[var(--ef-muted)]">na escala</p>
-            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/voluntarios")}
+              aria-label="Ver voluntários do departamento"
+              className="ef-card ef-card-hover flex flex-col gap-2 p-4 text-left"
+            >
+              <span className="flex items-center justify-between gap-2">
+                <span className="ef-eyebrow">Voluntários</span>
+                <i className="fi fi-rr-users text-[18px] text-[var(--ef-accent-strong)]" aria-hidden="true" />
+              </span>
+              <span className="flex flex-wrap items-baseline gap-1">
+                <span className="text-[28px] font-bold leading-[34px] tracking-[-0.4px] text-[var(--ef-text)] tabular-nums">
+                  {deptStats?.volunteers ?? "—"}
+                </span>
+                <span className="text-xs leading-4 text-[var(--ef-muted)]">ativos</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate("/programacao")}
+              aria-label="Ver turnos da escala"
+              className="ef-card ef-card-hover flex flex-col gap-2 p-4 text-left"
+            >
+              <span className="flex items-center justify-between gap-2">
+                <span className="ef-eyebrow">Turnos</span>
+                <i className="fi fi-rr-calendar-lines text-[18px] text-[var(--ef-ok-ink)]" aria-hidden="true" />
+              </span>
+              <span className="flex flex-wrap items-baseline gap-1">
+                <span className="text-[28px] font-bold leading-[34px] tracking-[-0.4px] text-[var(--ef-text)] tabular-nums">
+                  {deptStats?.shifts ?? "—"}
+                </span>
+                {coverage && coverage.total > 0 ? (
+                  <span className="text-xs leading-4 text-[var(--ef-muted)]">
+                    <span className={`font-semibold ${coverage.open > 0 ? "text-[var(--ef-warn-ink)]" : "text-[var(--ef-ok-ink)]"}`}>
+                      {coverage.filled}/{coverage.total}
+                    </span>{" "}
+                    vagas preenchidas
+                  </span>
+                ) : (
+                  <span className="text-xs leading-4 text-[var(--ef-muted)]">na escala</span>
+                )}
+              </span>
+            </button>
           </>
         )}
-      </div>
+      </section>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="ef-card p-5">
-          <div className="flex items-center gap-3">
-            <div className="ef-icon-tile">
-              <i className="fi fi-rr-user-add text-lg" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-[var(--ef-text)]">Cadastro de Voluntários</p>
-              <p className="text-xs text-[var(--ef-muted)]">Link público para novos voluntários</p>
-            </div>
+      {/* Cobertura / vagas em aberto — barra de progresso + lista acionável */}
+      {coverage && (
+        <section className="ef-card space-y-4 p-4" aria-labelledby="open-shifts-title">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="open-shifts-title" className="ef-h3">Vagas em aberto</h2>
+            <span
+              className={`ef-badge ${coverage.open > 0 ? "ef-badge-warn" : coverage.total > 0 ? "ef-badge-ok" : "ef-badge-neutral"}`}
+            >
+              {coverage.open > 0 ? (
+                `${coverage.open} pendente${coverage.open === 1 ? "" : "s"}`
+              ) : coverage.total > 0 ? (
+                <>
+                  <i className="fi fi-rr-check" aria-hidden="true" />
+                  Tudo preenchido
+                </>
+              ) : (
+                "Sem vagas definidas"
+              )}
+            </span>
           </div>
-          <div className="mt-3 flex items-center gap-2">
-            <input readOnly value={signupLink} aria-label="Link de cadastro de voluntários" className="ef-input min-w-0 flex-1 truncate !py-2.5 text-xs" />
-            <a href={`https://wa.me/?text=${encodeURIComponent("Link de cadastro de voluntários — " + departmentName + ":\n" + signupLink)}`} target="_blank" rel="noopener noreferrer" className="ef-btn ef-btn-sm shrink-0 bg-whatsapp !text-white hover:bg-whatsapp-dark">
-              <i className="fi fi-brands-whatsapp text-sm" />
-              WhatsApp
-            </a>
-          </div>
-        </div>
 
-        <div className="ef-card p-5">
-          <div className="flex items-center gap-3">
-            <div className="ef-icon-tile">
-              <i className="fi fi-rr-calendar text-lg" />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-[var(--ef-text)]">Escala Pública</p>
-              <p className="text-xs text-[var(--ef-muted)]">Acesso somente leitura da escala</p>
-            </div>
-          </div>
-          <div className="mt-3 flex items-center gap-2">
-            <input readOnly value={scaleLink} aria-label="Link da escala pública" className="ef-input min-w-0 flex-1 truncate !py-2.5 text-xs" />
-            <a href={`https://wa.me/?text=${encodeURIComponent("Confira a escala — " + departmentName + ":\n" + scaleLink)}`} target="_blank" rel="noopener noreferrer" className="ef-btn ef-btn-sm shrink-0 bg-whatsapp !text-white hover:bg-whatsapp-dark">
-              <i className="fi fi-brands-whatsapp text-sm" />
-              WhatsApp
-            </a>
-          </div>
-        </div>
-      </div>
+          {coverage.total > 0 && (
+            <>
+              <div
+                role="progressbar"
+                aria-label="Cobertura das vagas"
+                aria-valuenow={Math.round((coverage.filled / coverage.total) * 100)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="h-2 w-full overflow-hidden rounded-full bg-[var(--ef-tile-highest)]"
+              >
+                <div
+                  className="h-full rounded-full transition-[width] duration-state-change ease-out"
+                  style={{
+                    width: `${Math.min(100, Math.round((coverage.filled / coverage.total) * 100))}%`,
+                    background: coverage.open > 0 ? "var(--ef-warn-ink)" : "#10b981",
+                  }}
+                />
+              </div>
+              <p className="ef-meta">
+                {coverage.filled} de {coverage.total} vagas preenchidas
+                {coverage.open > 0 ? ` · ${coverage.open} em aberto` : " · todos os turnos completos"}
+              </p>
+            </>
+          )}
 
-      {isCoordinator && (
-        <section className="revoke-access-card" aria-labelledby="revoke-access-title">
-          <div className="revoke-access-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 9v4m0 4h.01" />
-              <path d="M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13a2 2 0 0 0-3.4-.1Z" />
-            </svg>
-          </div>
-          <div className="revoke-access-copy">
-            <h3 id="revoke-access-title">Revogar acesso de coordenador</h3>
-            <p>
-              Remova seu vínculo com este departamento. Você deixará de acessar o painel de coordenação.
+          {coverage.openShifts.length === 0 ? (
+            <p className="ef-meta">
+              {coverage.total > 0
+                ? "Todos os turnos estão com as vagas preenchidas."
+                : "Nenhum turno com vagas definidas ainda."}
             </p>
-          </div>
-          <button type="button" onClick={handleRevoke} className="revoke-access-button">
-            Revogar acesso
-          </button>
+          ) : (
+            <div className="divide-y divide-[var(--ef-border)]">
+              {coverage.openShifts.map((shift) => (
+                <div key={shift.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--ef-text)]">
+                      {shift.day} · {shift.period}
+                    </p>
+                    <p className="text-xs text-[var(--ef-muted)]">
+                      {shift.start} até {shift.end}
+                      {shift.description ? ` · ${shift.description}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="ef-badge ef-badge-warn">
+                      {shift.open} vaga{shift.open === 1 ? "" : "s"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => navigate("/programacao")}
+                      aria-label={`Alocar voluntários em ${shift.day}, ${shift.period}`}
+                      className="ef-btn ef-btn-sm ef-btn-primary"
+                    >
+                      <i className="fi fi-rr-plus text-xs" aria-hidden="true" />
+                      Alocar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
+
+      {/* Compartilhamento rápido — card-action com tile, título e ações */}
+      <section className="space-y-4" aria-labelledby="share-title">
+        <h2 id="share-title" className="ef-eyebrow">Compartilhamento rápido</h2>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <article className="ef-card ef-card-action p-4">
+            <div className="flex items-start gap-3">
+              <div className="ef-icon-tile">
+                <i className="fi fi-rr-user-add text-lg" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="ef-h3">Cadastro de Voluntários</h3>
+                <p className="ef-meta mt-1">Link público para novos voluntários</p>
+              </div>
+            </div>
+            <ShareActions
+              url={signupLink}
+              message={`Link de cadastro de voluntários, ${departmentName}:`}
+              copyLabel="Copiar link"
+              shareLabel="link de cadastro"
+              variant="grid"
+            />
+          </article>
+
+          <article className="ef-card ef-card-action p-4">
+            <div className="flex items-start gap-3">
+              <div className="ef-icon-tile">
+                <i className="fi fi-rr-calendar text-lg" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="ef-h3">Escala Pública</h3>
+                <p className="ef-meta mt-1">Acesso somente leitura da escala</p>
+              </div>
+            </div>
+            <ShareActions
+              url={scaleLink}
+              message={`Confira a escala de ${departmentName}:`}
+              copyLabel="Copiar link"
+              shareLabel="link da escala pública"
+              variant="grid"
+            />
+          </article>
+        </div>
+      </section>
 
       {confirmModal && (
         <ConfirmModal
@@ -731,77 +907,6 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
           onConfirm={confirmModal.onConfirm}
           onCancel={() => setConfirmModal(null)}
         />
-      )}
-
-      {revokeStep === 1 && (
-        <div className="ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="revoke-step1-title" className="revoke-dialog ef-modal-panel w-full max-w-sm p-6">
-            <div className="revoke-dialog-heading">
-              <span className="revoke-warning-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 9v4m0 4h.01" />
-                  <path d="M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13a2 2 0 0 0-3.4-.1Z" />
-                </svg>
-              </span>
-              <h3 id="revoke-step1-title">Revogar coordenação?</h3>
-            </div>
-            <p className="mt-4 text-sm leading-relaxed text-[var(--ef-text-2)]">
-              Você deixará de coordenar <strong className="font-semibold text-[var(--ef-text)]">{departmentName}</strong> e perderá acesso ao painel deste departamento.
-            </p>
-            <div className="mt-6 flex gap-3">
-              <button type="button" onClick={() => setRevokeStep(0)} className="ef-btn ef-btn-outline flex-1">
-                Cancelar
-              </button>
-              <button type="button" onClick={confirmRevokeStep1} className="ef-btn ef-btn-danger flex-1">
-                Continuar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {revokeStep === 2 && (
-        <div className="ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="revoke-step2-title" className="revoke-dialog ef-modal-panel w-full max-w-sm p-6">
-            <div className="revoke-dialog-heading">
-              <span className="revoke-warning-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 9v4m0 4h.01" />
-                  <path d="M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13a2 2 0 0 0-3.4-.1Z" />
-                </svg>
-              </span>
-              <h3 id="revoke-step2-title">Confirmação final</h3>
-            </div>
-            <label htmlFor="revoke-dept-name" className="mt-2 block text-sm leading-relaxed text-[var(--ef-text-2)]">
-              Para confirmar, digite o nome do departamento:
-            </label>
-            <input
-              id="revoke-dept-name"
-              type="text"
-              value={revokeInput}
-              onChange={(e) => setRevokeInput(e.target.value)}
-              placeholder={departmentName}
-              className="ef-input mt-3"
-              autoFocus
-            />
-            <p className="mt-2 text-xs text-[var(--ef-muted)]">
-              Digite <strong className="font-semibold text-[var(--ef-text)]">{departmentName}</strong> exatamente como aparece.
-            </p>
-            <div className="mt-6 flex gap-3">
-              <button type="button" onClick={() => setRevokeStep(0)} className="ef-btn ef-btn-outline flex-1">
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={doRevoke}
-                disabled={!canConfirmRevoke}
-                className="ef-btn ef-btn-danger flex-1 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Confirmar revogação
-              </button>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
