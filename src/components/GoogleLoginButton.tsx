@@ -143,7 +143,7 @@ export default function GoogleLoginButton({ disabled = false }: GoogleLoginButto
   }, [navigate, refreshSession]);
 
   return (
-    <div className="mt-6">
+    <div>
       {loading && (
         <div
           className="h-10 w-full animate-pulse rounded-full border border-[var(--ef-border)] bg-[var(--ef-hover)]"

@@ -1,7 +1,8 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Modal, Button } from "./UI";
 import { getAvailabilitySlotId, parseAvailability } from "../utils/helpers";
-import type { AllocateModalState, ScheduleBlock, Shift, Volunteer } from "../types";
+import { useModalDismiss } from "../hooks/useModalDismiss";
+import type { ScheduleBlock, Shift, Volunteer } from "../types";
 
 interface AllocateVolunteersModalProps {
   block: ScheduleBlock;
@@ -27,6 +28,12 @@ export default function AllocateVolunteersModal({
   const slotId = getAvailabilitySlotId(block?.day, block?.period);
   const assignedSet = new Set(assignedVolunteerIds || []);
 
+  // Saída padrão: anima (120ms) e só então fecha.
+  const { closing, dismiss } = useModalDismiss();
+  const requestClose = useCallback(() => {
+    void dismiss(onClose);
+  }, [dismiss, onClose]);
+
   const sortedVolunteers = useMemo(() => {
     const list = [...volunteers].sort((a, b) => {
       const aAvail = slotId && parseAvailability(a.availability).includes(slotId) ? 1 : 0;
@@ -41,7 +48,7 @@ export default function AllocateVolunteersModal({
   if (!block || !shift) return null;
 
   return (
-    <Modal title={`Alocar Voluntários — ${shift.start} até ${shift.end}`} onClose={onClose}>
+    <Modal title={`Alocar Voluntários — ${shift.start} até ${shift.end}`} onClose={requestClose} closing={closing}>
       <div className="space-y-4">
         <label className="block" htmlFor="allocate-search">
           <span className="ef-label">Buscar voluntário</span>
@@ -98,9 +105,9 @@ export default function AllocateVolunteersModal({
                     <button
                       type="button"
                       onClick={() => onDeallocate(volunteer.id)}
-                      className="ml-3 shrink-0 rounded-full border border-[var(--ef-border)] px-3 py-1.5 text-xs font-semibold text-[var(--ef-danger)] transition hover:bg-[var(--ef-danger-soft)]"
+                      className="ef-btn ef-btn-danger-outline ef-btn-sm ml-3 shrink-0"
                     >
-                      <i className="fi fi-rr-trash mr-1 text-[10px]" />
+                      <i className="fi fi-rr-trash text-[10px]" />
                       Remover
                     </button>
                   ) : (
@@ -119,8 +126,8 @@ export default function AllocateVolunteersModal({
           )}
         </div>
 
-        <div className="flex justify-end pt-2">
-          <Button variant="outline" onClick={onClose}>
+        <div className="mt-6 flex gap-3">
+          <Button variant="outline" className="flex-1" onClick={requestClose}>
             Fechar
           </Button>
         </div>
@@ -128,5 +135,3 @@ export default function AllocateVolunteersModal({
     </Modal>
   );
 }
-
-export type { AllocateModalState };

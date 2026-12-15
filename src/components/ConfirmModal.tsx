@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useModalDismiss } from "../hooks/useModalDismiss";
 
 interface ConfirmModalProps {
   title: ReactNode;
@@ -27,6 +28,7 @@ export default function ConfirmModal({
   const [confirmationValue, setConfirmationValue] = useState("");
   const confirmationMatches = !confirmationText
     || confirmationValue.trim().toLocaleLowerCase() === confirmationText.toLocaleLowerCase();
+  const { closing, dismiss } = useModalDismiss();
 
   useEffect(() => {
     previousFocus.current = document.activeElement as HTMLElement | null;
@@ -36,21 +38,21 @@ export default function ConfirmModal({
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onCancel();
+      if (e.key === "Escape") void dismiss(onCancel);
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onCancel]);
+  }, [dismiss, onCancel]);
 
   return (
-    <div className="ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div className={`ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4${closing ? " is-closing" : ""}`}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="ef-modal-panel w-full max-w-sm p-6 outline-none"
+        className={`ef-modal-panel w-full max-w-sm p-6 outline-none${closing ? " is-closing" : ""}`}
       >
         <h3 id={titleId} className="ef-h2">{title}</h3>
         <p className="mt-2 text-sm leading-relaxed text-[var(--ef-text-2)]">{message}</p>
@@ -70,14 +72,14 @@ export default function ConfirmModal({
         <div className="mt-6 flex gap-3">
           <button
             type="button"
-            onClick={onCancel}
+            onClick={() => void dismiss(onCancel)}
             className="ef-btn ef-btn-outline flex-1"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
-            onClick={onConfirm}
+            onClick={() => void dismiss(onConfirm)}
             disabled={!confirmationMatches}
             className={`ef-btn flex-1 disabled:cursor-not-allowed disabled:opacity-50 ${
               danger ? "ef-btn-danger" : "ef-btn-primary"

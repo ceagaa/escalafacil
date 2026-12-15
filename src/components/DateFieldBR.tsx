@@ -90,7 +90,7 @@ export default function DateFieldBR({ label, value, onChange, disabled }: DateFi
         />
       </div>
       {invalid && (
-        <p className="mt-1 text-xs text-[var(--ef-danger)]" role="alert">
+        <p className="mt-1 text-xs text-[var(--ef-danger-ink)]" role="alert">
           Data inválida. Use o formato dd/mm/aaaa.
         </p>
       )}

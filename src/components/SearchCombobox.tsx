@@ -294,7 +294,7 @@ export default function SearchCombobox({
       )}
 
       {showInvalid && invalidMessage && (
-        <p className="mt-1.5 text-xs text-[var(--ef-danger)]">{invalidMessage}</p>
+        <p className="mt-1.5 text-xs text-[var(--ef-danger-ink)]">{invalidMessage}</p>
       )}
     </div>
   );

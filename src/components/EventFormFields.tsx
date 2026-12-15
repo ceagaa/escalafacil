@@ -23,7 +23,7 @@ export function maskIdentificacao(value: string, isAssembleia: boolean): string 
 
 const INPUT_CLASS = "ef-input";
 const ICON_BUTTON_CLASS =
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-input border border-[var(--ef-border)] bg-[var(--ef-tile)] text-[var(--ef-muted)] transition hover:border-[var(--ef-danger)] hover:bg-[var(--ef-danger-soft)] hover:text-[var(--ef-danger)] disabled:opacity-50";
+  "flex h-11 w-11 shrink-0 items-center justify-center rounded-input border border-[var(--ef-border)] bg-[var(--ef-tile)] text-[var(--ef-muted)] transition hover:border-[var(--ef-danger)] hover:bg-[var(--ef-danger-tint)] hover:text-[var(--ef-danger-ink)] disabled:opacity-50";
 
 interface UfCityFieldsProps {
   uf: string;

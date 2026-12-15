@@ -4,6 +4,7 @@ import { getAvailabilitySlotId, parseAvailability } from "../utils/helpers";
 import { capitalizeFirst } from "../utils/text";
 import { useBeforeUnload } from "../hooks/useBeforeUnload";
 import { useKeyboardShortcut } from "../hooks/useKeyboardShortcut";
+import { useModalDismiss } from "../hooks/useModalDismiss";
 import { listDepartmentMembers } from "../services/departmentService";
 import type {
   DepartmentMemberRow,
@@ -163,27 +164,35 @@ export default function ShiftEditorModal({
 
   const canSave = Boolean(startTime.trim() && endTime.trim());
 
+  // Saída padrão: anima (120ms) e só então salva/fecha.
+  const { closing, dismiss } = useModalDismiss();
+  const requestClose = useCallback(() => {
+    void dismiss(onClose);
+  }, [dismiss, onClose]);
+
   const handleSave = useCallback(() => {
     if (!canSave) return;
-    onSave({
-      blockId: currentBlock?.id || blockId,
-      shiftId: isEdit ? shiftEditor.shiftId ?? null : null,
-      startTime: startTime.trim(),
-      endTime: endTime.trim(),
-      description: description.trim(),
-      vagas: Math.max(0, Number(vagas) || 0),
-      responsible: responsible.trim(),
-      selectedIds: manualMode ? [] : selectedIds,
-      manualName: manualMode ? manualName.trim() : "",
+    void dismiss(() => {
+      onSave({
+        blockId: currentBlock?.id || blockId,
+        shiftId: isEdit ? shiftEditor.shiftId ?? null : null,
+        startTime: startTime.trim(),
+        endTime: endTime.trim(),
+        description: description.trim(),
+        vagas: Math.max(0, Number(vagas) || 0),
+        responsible: responsible.trim(),
+        selectedIds: manualMode ? [] : selectedIds,
+        manualName: manualMode ? manualName.trim() : "",
+      });
     });
-  }, [canSave, onSave, currentBlock, blockId, isEdit, shiftEditor, startTime, endTime, description, vagas, responsible, manualMode, selectedIds, manualName]);
+  }, [dismiss, canSave, onSave, currentBlock, blockId, isEdit, shiftEditor, startTime, endTime, description, vagas, responsible, manualMode, selectedIds, manualName]);
 
   useKeyboardShortcut("s", handleSave, { ctrl: true });
 
   const selectClass = "ef-select";
 
   return (
-    <Modal title={isEdit ? "Editar turno" : "Criar turno"} onClose={onClose}>
+    <Modal title={isEdit ? "Editar turno" : "Criar turno"} onClose={requestClose} closing={closing}>
       <div className="space-y-4">
         {!isEdit && (
           <div className="grid grid-cols-2 gap-3">
@@ -372,11 +381,11 @@ export default function ShiftEditorModal({
         )}
       </div>
 
-      <div className="mt-5 flex justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>
+      <div className="mt-6 flex gap-3">
+        <Button variant="outline" className="flex-1" onClick={requestClose}>
           Cancelar
         </Button>
-        <Button onClick={handleSave} disabled={!canSave}>
+        <Button className="flex-1" onClick={handleSave} disabled={!canSave}>
           {isEdit ? "Salvar alterações" : "Criar turno"}
         </Button>
       </div>
