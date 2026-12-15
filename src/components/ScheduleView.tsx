@@ -8,8 +8,10 @@ import {
   buildAssignmentMessage,
   buildDaySummary,
 } from "../utils/helpers";
-import { Card, Button, DayBadge, LiveNowBadge } from "./UI";
-import { VolunteerWhatsAppName, ResponsibleNames } from "./WhatsApp";
+import { LiveNowBadge } from "./UI";
+import CopyButton from "./CopyButton";
+import ActionMenu from "./ActionMenu";
+import { WhatsAppIconLink, ResponsibleNames } from "./WhatsApp";
 import { useKeyboardShortcut } from "../hooks/useKeyboardShortcut";
 import ConfirmModal from "./ConfirmModal";
 import type { AllocateModalState, ScheduleBlock, Shift, ShiftEditorState, Volunteer } from "../types";
@@ -40,6 +42,26 @@ function getEventDays(eventType?: string | null, dataEvento?: string | null): Ev
     label: d.toLocaleDateString("pt-BR", { weekday: "long" }),
     date: d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }),
   }];
+}
+
+/** Iniciais do nome para o avatar de 24px da linha de voluntário. */
+function initialsOf(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
+}
+
+/** "2 de 2 voluntários escalados" (referência) / variações quando não há vagas definidas. */
+function escaladosLabel(filled: number, total: number): string {
+  if (total > 0) return `${filled} de ${total} voluntários escalados`;
+  if (filled > 0) {
+    return `${filled} voluntário${filled === 1 ? "" : "s"} escalado${filled === 1 ? "" : "s"}`;
+  }
+  return UNASSIGNED_LABEL;
 }
 
 interface DeleteModalState {
@@ -77,34 +99,41 @@ export default function ScheduleView({
   eventType,
   dataEvento,
 }: ScheduleViewProps) {
-  const [copied, setCopied] = useState(false);
   const [deleteModal, setDeleteModal] = useState<DeleteModalState | null>(null);
+  // Aba de período (Manhã/Tarde) — mesmo segmented control dos voluntários.
+  const [activePeriod, setActivePeriod] = useState<string | null>(null);
   const currentMinutes = getCurrentMinutes(now);
   const todayDay = getTodayScheduleDay(now);
 
   const eventDays = useMemo(() => getEventDays(eventType, dataEvento), [eventType, dataEvento]);
   const isSingleDay = eventDays.length === 1;
 
+  // Períodos existentes no dia ativo (ordem vem do schedule).
+  const periods = useMemo(
+    () => dayCards.map((block) => block.period).filter((period, index, list) => list.indexOf(period) === index),
+    [dayCards]
+  );
+  // Mantém a escolha entre trocas de dia; se o dia novo não tiver o período,
+  // volta para o primeiro.
+  const effectivePeriod =
+    activePeriod && periods.includes(activePeriod) ? activePeriod : periods[0] || "";
+  const visibleBlocks = dayCards.filter((block) => block.period === effectivePeriod);
+
   // Em evento de dia único o dia real é o do evento, não o `activeDay` do App.
   const effectiveDay = isSingleDay ? eventDays[0]?.label || "" : activeDay;
   const activeShiftId = findActiveShiftId(dayCards, effectiveDay, todayDay, currentMinutes);
 
+  const daySummary = useMemo(
+    () => buildDaySummary(dayCards, effectiveDay, volunteers, departmentName),
+    [dayCards, effectiveDay, volunteers, departmentName]
+  );
+
   const handleNewShift = useCallback(() => {
-    onCreateShift(dayCards[0]?.id);
-  }, [onCreateShift, dayCards]);
+    // Cria no primeiro bloco do período visível.
+    onCreateShift(visibleBlocks[0]?.id ?? dayCards[0]?.id);
+  }, [onCreateShift, visibleBlocks, dayCards]);
 
   useKeyboardShortcut("n", handleNewShift, { ctrl: true });
-
-  async function copyDaySummary() {
-    const text = buildDaySummary(dayCards, effectiveDay, volunteers, departmentName);
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
-    } catch (error) {
-      console.warn("Falha ao copiar resumo do dia.", error);
-    }
-  }
 
   function handleConfirmDelete() {
     if (deleteModal) {
@@ -114,219 +143,281 @@ export default function ScheduleView({
   }
 
   return (
-    <div className="ap-schedule-view grid w-full gap-6">
-      <div className="space-y-5">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-3">
-            {!isSingleDay && (
-              <div className="ap-day-tabs flex w-full p-1 md:w-auto">
-                {eventDays.map((day) => (
-                  <button
-                    key={day.label}
-                    onClick={() => setActiveDay(day.label)}
-                    className="min-w-0 flex-1 rounded-full px-2 py-3 text-sm font-semibold transition hover:bg-[var(--ef-hover)] hover:text-[var(--ef-text)] md:flex-none md:px-6 md:py-3.5"
-                    style={
-                      activeDay === day.label
-                        ? {
-                            backgroundColor: (dayTheme[day.label] || dayTheme["Sexta-feira"]).soft,
-                            color: (dayTheme[day.label] || dayTheme["Sexta-feira"]).color,
-                            boxShadow: "none",
-                          }
-                        : { color: "var(--ef-muted)" }
-                    }
-                  >
-                    <span className="hidden md:inline">{day.label.replace("-feira", "")}</span>
-                    <span className="md:hidden">{day.label.replace("-feira", "").slice(0, 3)}</span>
-                    {day.date && (
-                      <span className="ml-1.5 text-[10px] opacity-60">{day.date}</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-            {isSingleDay && (
-              <div className="flex items-center gap-2 rounded-full bg-[var(--ef-accent-soft)] px-4 py-2">
-                <i className="fi fi-rr-calendar text-sm text-[var(--ef-accent-strong)]" />
-                <span className="text-sm font-semibold text-[var(--ef-accent-strong)]">{eventDays[0]?.label}</span>
-                {eventDays[0]?.date && (
-                  <span className="text-xs text-[var(--ef-muted)]">· {eventDays[0]?.date}</span>
-                )}
-              </div>
-            )}
-            <Button variant="outline" className="w-full md:w-auto" onClick={copyDaySummary}>
-              <i className="fi fi-rr-copy" /> {copied ? "Copiado!" : "Copiar Resumo do Dia"}
-            </Button>
-          </div>
-        </div>
-
-        {dayCards.length === 0 ? (
+    <div className="ap-schedule-view mx-auto w-full max-w-3xl pb-20 md:pb-4">
+      {/*
+        Ações rápidas — referência "Bottom Action Bar":
+        fixa acima da navegação no mobile, linha alinhada à direita no desktop.
+      */}
+      <div className="fixed inset-x-0 bottom-[72px] z-10 px-4 pb-2 md:static md:z-auto md:px-0 md:pb-0">
+        <div className="mx-auto flex max-w-md gap-2 md:mx-0 md:max-w-none md:justify-end md:gap-3">
+          <CopyButton
+            value={daySummary}
+            label="Compartilhar"
+            copiedLabel="Resumo copiado!"
+            ariaLabel="Copiar resumo do dia para compartilhar"
+            className="ef-btn ef-btn-secondary flex-1 md:flex-none"
+          />
           <button
             type="button"
-            onClick={() => onCreateShift()}
-            className="group flex w-full flex-col items-center justify-center rounded-card border-2 border-dashed border-[var(--ef-border)] py-12 text-center transition hover:border-[var(--ef-accent)] hover:bg-[var(--ef-accent-soft)]"
+            onClick={handleNewShift}
+            className="ef-btn ef-btn-primary flex-1 md:flex-none"
           >
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--ef-hover)] transition group-hover:bg-[var(--ef-accent-soft)]">
-              <i className="fi fi-rr-calendar-plus text-2xl text-[var(--ef-faint)] transition group-hover:text-[var(--ef-accent-strong)]" />
-            </div>
-            <p className="mt-4 text-base font-semibold text-[var(--ef-text-2)] transition group-hover:text-[var(--ef-text)]">Criar Escala</p>
-            <p className="mt-1 text-sm text-[var(--ef-muted)]">Clique para criar o primeiro turno</p>
+            <i className="fi fi-rr-plus" aria-hidden="true" />
+            Nova escala
           </button>
-        ) : (
-          <div className="grid w-full gap-4 lg:grid-cols-2">
-            {dayCards.map((block) => {
-              const theme = dayTheme[block.day] || dayTheme["Sexta-feira"];
+        </div>
+      </div>
 
-              return (
-                <Card key={block.id} className="ap-period-card overflow-hidden p-6 md:p-7">
-                  <div className="flex items-start justify-between gap-4 border-b border-[var(--ef-border)] pb-6">
-                    <DayBadge day={block.day} period={block.period} />
-                    <div className="flex flex-col items-end gap-1 text-right">
-                      <span className="text-[12px] font-medium text-[var(--ef-muted)]">Responsável</span>
+      {/* Seletor de dia — pílulas em grade de 3 colunas (role=tablist) */}
+      {!isSingleDay ? (
+        <div role="tablist" aria-label="Dias do evento" className="mt-4 grid grid-cols-3 gap-2">
+          {eventDays.map((day) => {
+            const isActive = activeDay === day.label;
+            return (
+              <button
+                key={day.label}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveDay(day.label)}
+                className={`flex min-w-0 flex-col items-center rounded-full px-3 py-2 tabular-nums transition-colors duration-state-change ease-state-change ${
+                  isActive
+                    ? "border border-[var(--ef-accent-strong)] bg-[var(--ef-secondary-container)] text-[var(--ef-on-secondary-container)]"
+                    : "border border-[var(--ef-border)] bg-[var(--ef-tile)] text-[var(--ef-muted)] hover:bg-[var(--ef-tile-high)] hover:text-[var(--ef-text)]"
+                }`}
+              >
+                <span className="text-sm font-semibold leading-5">
+                  <span className="md:hidden">{day.label.replace("-feira", "").slice(0, 3)}</span>
+                  <span className="hidden md:inline">{day.label.replace("-feira", "")}</span>
+                </span>
+                {day.date && (
+                  <span className="text-xs leading-4 tabular-nums">{day.date}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="mt-4 inline-flex w-fit items-center gap-2 rounded-full border border-[var(--ef-accent-strong)] bg-[var(--ef-secondary-container)] px-4 py-2 text-sm font-semibold text-[var(--ef-on-secondary-container)]">
+          <i className="fi fi-rr-calendar" aria-hidden="true" />
+          <span>{eventDays[0]?.label}</span>
+          {eventDays[0]?.date && (
+            <span className="text-xs font-normal opacity-80">· {eventDays[0]?.date}</span>
+          )}
+        </div>
+      )}
+
+      {/* Período — abas Manhã/Tarde (segmented control, igual aos voluntários) */}
+      {periods.length > 1 && (
+        <div role="tablist" aria-label="Períodos do dia" className="ef-tabs mt-4">
+          {periods.map((period) => {
+            const isActive = period === effectivePeriod;
+            const shiftCount = dayCards
+              .filter((block) => block.period === period)
+              .reduce((total, block) => total + block.shifts.length, 0);
+            return (
+              <button
+                key={period}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActivePeriod(period)}
+                className={`ef-tab ${isActive ? "is-active" : ""}`}
+              >
+                {period}
+                <span className="ml-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--ef-secondary-container)] px-1.5 text-[11px] font-semibold leading-none tabular-nums text-[var(--ef-on-secondary-container)]">
+                  {shiftCount}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {dayCards.length === 0 ? (
+        <button
+          type="button"
+          onClick={() => onCreateShift()}
+          className="group mt-6 flex w-full flex-col items-center justify-center rounded-card border-2 border-dashed border-[var(--ef-border)] py-12 text-center transition hover:border-[var(--ef-accent)] hover:bg-[var(--ef-accent-soft)]"
+        >
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--ef-hover)] transition group-hover:bg-[var(--ef-accent-soft)]">
+            <i className="fi fi-rr-calendar-plus text-2xl text-[var(--ef-faint)] transition group-hover:text-[var(--ef-accent-strong)]" />
+          </div>
+          <p className="mt-4 text-base font-semibold text-[var(--ef-text-2)] transition group-hover:text-[var(--ef-text)]">Criar Escala</p>
+          <p className="mt-1 text-sm text-[var(--ef-muted)]">Clique para criar o primeiro turno</p>
+        </button>
+      ) : (
+        <div className="mt-6 flex flex-col gap-6">
+          {visibleBlocks.map((block) => {
+            const theme = dayTheme[block.day] || dayTheme["Sexta-feira"];
+
+            return (
+              <section
+                key={block.id}
+                className="flex flex-col gap-3"
+                aria-labelledby={`periodo-${block.id}`}
+              >
+                {/* Cabeçalho do período: título + contagem de turnos + responsável */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h2 id={`periodo-${block.id}`} className="ef-h3">
+                      {block.period}
+                    </h2>
+                    <span className="rounded-full bg-[var(--ef-tile)] px-2 py-0.5 text-[11px] font-semibold leading-[14px] tracking-[0.4px] tabular-nums text-[var(--ef-muted)]">
+                      {block.shifts.length} turno{block.shifts.length === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                  {block.responsible && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs leading-4 text-[var(--ef-muted)]">
+                      <span>Resp.:</span>
                       <ResponsibleNames responsible={block.responsible} />
                     </div>
-                  </div>
+                  )}
+                </div>
 
-                  <div className="space-y-3 pt-6">
-                    {block.shifts.map((shift) => {
-                      const selectedVolunteers = shift.volunteerIds
-                        .map((id) => volunteers.find((volunteer) => volunteer.id === id))
-                        .filter((volunteer): volunteer is Volunteer => Boolean(volunteer));
-                      const current = shift.id === activeShiftId;
-                      const totalSlots = shift.vagas || 0;
-                      const filledSlots = selectedVolunteers.length + (shift.manualNames?.length || 0);
-                      const occupancy = totalSlots > 0 ? filledSlots / totalSlots : null;
+                {block.shifts.map((shift) => {
+                  const selectedVolunteers = shift.volunteerIds
+                    .map((id) => volunteers.find((volunteer) => volunteer.id === id))
+                    .filter((volunteer): volunteer is Volunteer => Boolean(volunteer));
+                  const current = shift.id === activeShiftId;
+                  const totalSlots = shift.vagas || 0;
+                  const filledSlots = selectedVolunteers.length + (shift.manualNames?.length || 0);
+                  const hasAssignments = filledSlots > 0;
 
-                      return (
-                        <div
-                          key={shift.id}
-                          className={`ap-shift-card rounded-2xl p-6 transition ${
-                            current ? "border-2" : "border border-transparent"
-                          }`}
-                          style={
-                            current
-                              ? {
-                                  borderColor: theme.color,
-                                  boxShadow: "0 12px 30px " + theme.soft,
-                                }
-                              : undefined
-                          }
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2">
-                                <p className="text-xs font-medium text-[var(--ef-muted)]">Designação</p>
-                                {current && <LiveNowBadge color={theme.color} backgroundColor={theme.soft} />}
-                              </div>
-                              <div className="mt-1 flex flex-wrap items-baseline gap-2">
-                                <span className="text-[18px] font-bold leading-tight text-[var(--ef-text)]">
-                                  {shift.start}
-                                </span>
-                                <span className="text-sm text-[var(--ef-muted)]">até</span>
-                                <span className="text-[18px] font-semibold text-[var(--ef-text-2)]">{shift.end}</span>
-                              </div>
-                              {shift.description && (
-                                <p className="mt-1 text-xs font-medium text-[var(--ef-muted)]">
-                                  {shift.description}
-                                </p>
+                  return (
+                    <article key={shift.id} className="flex items-stretch gap-3">
+                      {/* Coluna de horário (timeline) */}
+                      <div className="flex w-14 shrink-0 flex-col items-end pt-3 tabular-nums">
+                        <span className="text-sm font-semibold leading-5 text-[var(--ef-text)]">
+                          {shift.start}
+                        </span>
+                        <span className="text-xs leading-4 text-[var(--ef-muted)]">
+                          {shift.end}
+                        </span>
+                      </div>
+
+                      {/* Card do turno */}
+                      <div
+                        className={`flex min-w-0 flex-1 flex-col gap-3 rounded-card bg-[var(--ef-card)] p-3 transition-colors duration-state-change ${
+                          current ? "border-2" : "border border-[var(--ef-border)]"
+                        }`}
+                        style={current ? { borderColor: theme.color } : undefined}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex min-w-0 flex-col gap-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] font-semibold uppercase leading-[14px] tracking-[0.4px] text-[var(--ef-accent-strong)]">
+                                {shift.description?.trim() || "Turno"}
+                              </span>
+                              {current && (
+                                <LiveNowBadge color={theme.color} backgroundColor={theme.soft} />
                               )}
                             </div>
-
-                            <div className="flex shrink-0 items-center gap-1">
-                              <Button
-                                variant="outline"
-                                square
-                                onClick={() => onAllocateVolunteers({ blockId: block.id, shiftId: shift.id, block, shift })}
-                                aria-label="Alocar voluntários"
-                              >
-                                <i className="fi fi-rr-user-add" aria-hidden="true" />
-                              </Button>
-                              <Button
-                                variant="outline"
-                                square
-                                onClick={() => onEditShift({ blockId: block.id, shiftId: shift.id })}
-                                aria-label="Editar turno"
-                              >
-                                <i className="fi fi-rr-pencil" aria-hidden="true" />
-                              </Button>
-                              <Button
-                                variant="outline"
-                                square
-                                onClick={() => setDeleteModal({ blockId: block.id, shiftId: shift.id, shift })}
-                                aria-label="Excluir turno"
-                                className="!border-red-200 !text-red-400 hover:!bg-red-50 hover:!text-red-500"
-                              >
-                                <i className="fi fi-rr-trash" aria-hidden="true" />
-                              </Button>
-                            </div>
+                            <span className="text-xs leading-4 text-[var(--ef-muted)]">
+                              {escaladosLabel(filledSlots, totalSlots)}
+                            </span>
                           </div>
 
-                          {occupancy !== null && (
-                            <div className="mt-3">
-                              <div className="flex items-center justify-between text-[11px]">
-                                <span className="font-medium text-[var(--ef-muted)]">
-                                  {filledSlots}/{totalSlots} vagas preenchidas
-                                </span>
-                                <span className={`font-bold ${
-                                  occupancy >= 1 ? "text-emerald-600" : occupancy >= 0.5 ? "text-amber-600" : "text-red-500"
-                                }`}>
-                                  {Math.round(occupancy * 100)}%
-                                </span>
-                              </div>
-                              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--ef-hover)]">
-                                <div
-                                  className={`h-full rounded-full transition-all duration-300 ${
-                                    occupancy >= 1 ? "bg-emerald-500" : occupancy >= 0.5 ? "bg-amber-400" : "bg-red-400"
-                                  }`}
-                                  style={{ width: `${Math.min(occupancy * 100, 100)}%` }}
-                                />
-                              </div>
-                            </div>
-                          )}
-
-                          <ShiftDetailsCard
-                            volunteers={selectedVolunteers}
-                            manualNames={shift.manualNames || []}
-                            block={block}
-                            shift={shift}
-                            departmentName={departmentName}
+                          <ActionMenu
+                            label={`Opções do turno ${shift.start} até ${shift.end}`}
+                            items={[
+                              {
+                                label: "Alocar voluntários",
+                                iconClass: "fi fi-rr-user-add text-xs",
+                                ariaLabel: "Alocar voluntários",
+                                onSelect: () =>
+                                  onAllocateVolunteers({ blockId: block.id, shiftId: shift.id, block, shift }),
+                              },
+                              {
+                                label: "Editar turno",
+                                iconClass: "fi fi-rr-pencil text-xs",
+                                ariaLabel: "Editar turno",
+                                onSelect: () => onEditShift({ blockId: block.id, shiftId: shift.id }),
+                              },
+                              {
+                                label: "Excluir turno",
+                                iconClass: "fi fi-rr-trash text-xs",
+                                danger: true,
+                                ariaLabel: "Excluir turno",
+                                onSelect: () =>
+                                  setDeleteModal({ blockId: block.id, shiftId: shift.id, shift }),
+                              },
+                            ]}
                           />
                         </div>
-                      );
-                    })}
-                    {block.shifts.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => onCreateShift(block.id)}
-                        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--ef-border)] py-3 text-sm font-semibold text-[var(--ef-accent-strong)] transition hover:border-[var(--ef-accent)] hover:bg-[var(--ef-accent-soft)]"
-                      >
-                        <i className="fi fi-rr-plus text-xs" aria-hidden="true" />
-                        Adicionar outro turno
-                      </button>
-                    )}
-                    {block.shifts.length === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => onCreateShift(block.id)}
-                        className="group flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[var(--ef-border)] py-8 text-center transition hover:border-[var(--ef-accent)] hover:bg-[var(--ef-accent-soft)]"
-                      >
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--ef-hover)] transition group-hover:bg-[var(--ef-accent-soft)]">
-                          <i className="fi fi-rr-plus text-lg text-[var(--ef-faint)] transition group-hover:text-[var(--ef-accent-strong)]" />
+
+                        {/* Linhas de voluntários (surface-container, raio 10px) */}
+                        <div className="flex flex-col gap-2">
+                          {selectedVolunteers.map((volunteer) => (
+                            <div
+                              key={volunteer.id}
+                              className="flex items-center justify-between gap-3 rounded-row bg-[var(--ef-tile)] px-3 py-2"
+                            >
+                              <div className="flex min-w-0 items-center gap-2">
+                                <span className="ef-avatar ef-avatar-sm" aria-hidden="true">
+                                  {initialsOf(volunteer.name)}
+                                </span>
+                                <span className="truncate text-sm font-medium leading-5 text-[var(--ef-text)]">
+                                  {volunteer.name}
+                                </span>
+                              </div>
+                              <WhatsAppIconLink
+                                phone={volunteer.phone}
+                                label={volunteer.name}
+                                compact
+                                text={buildAssignmentMessage(
+                                  volunteer,
+                                  {
+                                    day: block.day,
+                                    period: block.period,
+                                    start: shift.start,
+                                    end: shift.end,
+                                  },
+                                  departmentName
+                                )}
+                              />
+                            </div>
+                          ))}
+
+                          {(shift.manualNames || []).map((name) => (
+                            <div
+                              key={name}
+                              className="flex items-center justify-between gap-3 rounded-row bg-[var(--ef-tile)] px-3 py-2"
+                            >
+                              <div className="flex min-w-0 items-center gap-2">
+                                <span className="ef-avatar ef-avatar-sm" aria-hidden="true">
+                                  {initialsOf(name)}
+                                </span>
+                                <span className="truncate text-sm font-medium leading-5 text-[var(--ef-text)]">
+                                  {name}
+                                </span>
+                              </div>
+                              <span className="ef-badge ef-badge-warn shrink-0">Avulso</span>
+                            </div>
+                          ))}
+
+                          {!hasAssignments && (
+                            <div className="rounded-row bg-[var(--ef-tile)] px-3 py-2 text-sm font-medium text-[var(--ef-muted)]">
+                              {UNASSIGNED_LABEL}
+                            </div>
+                          )}
                         </div>
-                        <span className="text-sm font-semibold text-[var(--ef-text-2)] transition group-hover:text-[var(--ef-text)]">
-                          Criar turno
-                        </span>
-                        <span className="text-xs text-[var(--ef-muted)]">
-                          {block.day} · {block.period} ainda sem turnos
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                      </div>
+                    </article>
+                  );
+                })}
+
+                {/* Período sem turnos: apenas o aviso — a criação é pelo botão fixo "Nova escala". */}
+                {block.shifts.length === 0 && (
+                  <p className="rounded-card border border-dashed border-[var(--ef-border)] px-4 py-6 text-center text-sm text-[var(--ef-muted)]">
+                    Nenhum turno em {block.period} ainda — use “Nova escala” para criar o primeiro.
+                  </p>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
 
       {deleteModal && (
         <ConfirmModal
@@ -339,54 +430,6 @@ export default function ScheduleView({
           onCancel={() => setDeleteModal(null)}
         />
       )}
-    </div>
-  );
-}
-
-interface ShiftDetailsCardProps {
-  volunteers: Volunteer[];
-  manualNames: string[];
-  block: ScheduleBlock;
-  shift: Shift;
-  departmentName: string;
-}
-
-function ShiftDetailsCard({ volunteers, manualNames, block, shift, departmentName }: ShiftDetailsCardProps) {
-  const hasAssignments = volunteers.length > 0 || manualNames.length > 0;
-  return (
-    <div className="ap-volunteer-chip-card mt-4">
-      <div className="flex flex-col gap-2">
-        {hasAssignments ? (
-          <>
-            {volunteers.map((volunteer) => (
-              <VolunteerWhatsAppName
-                key={volunteer.id}
-                volunteer={volunteer}
-                message={buildAssignmentMessage(
-                  volunteer,
-                  { day: block.day, period: block.period, start: shift.start, end: shift.end },
-                  departmentName
-                )}
-              />
-            ))}
-            {manualNames.map((name) => (
-              <span
-                key={name}
-                className="inline-flex w-fit items-center gap-1.5 rounded-full font-semibold text-[var(--ef-text)]"
-              >
-                <span>{name}</span>
-                <span className="ef-badge ef-badge-warn !py-0.5 !text-[10px]">
-                  Avulso
-                </span>
-              </span>
-            ))}
-          </>
-        ) : (
-          <span className="text-sm font-semibold text-[var(--ef-text)]">
-            {UNASSIGNED_LABEL}
-          </span>
-        )}
-      </div>
     </div>
   );
 }

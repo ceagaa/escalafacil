@@ -1,5 +1,4 @@
 import { createWhatsAppUrl, createWaMeLink, getResponsibleNames, responsibleContacts } from "../utils/helpers";
-import type { Volunteer } from "../types";
 
 export function WhatsAppIcon({ className = "" }: { className?: string }) {
   return (
@@ -38,25 +37,6 @@ export function WhatsAppIconLink({ phone, label = "WhatsApp", compact = false, t
     >
       <WhatsAppIcon className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
     </a>
-  );
-}
-
-interface VolunteerWhatsAppNameProps {
-  volunteer: Pick<Volunteer, "name" | "phone">;
-  compact?: boolean;
-  message?: string;
-}
-
-export function VolunteerWhatsAppName({ volunteer, compact = false, message = "" }: VolunteerWhatsAppNameProps) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 font-semibold text-[var(--ef-text)] ${
-        compact ? "text-sm" : "text-base"
-      }`}
-    >
-      <span>{volunteer.name}</span>
-      <WhatsAppIconLink phone={volunteer.phone} label={volunteer.name} compact text={message} />
-    </span>
   );
 }
 
