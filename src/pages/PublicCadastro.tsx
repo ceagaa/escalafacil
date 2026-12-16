@@ -341,7 +341,13 @@ export default function PublicCadastro() {
                         {dateLabel && ` · ${dateLabel}`}
                       </span>
                     )}
-                    <div className="grid grid-cols-2 gap-2">
+                    {/* Montado:2 turnos lado a lado; assembleia (1 período por
+                        grupo) ocupa a largura toda. */}
+                    <div
+                      className={`grid gap-2 ${
+                        group.slots.length > 1 ? "grid-cols-2" : "grid-cols-1"
+                      }`}
+                    >
                       {group.slots.map((slot) => {
                         const isSelected = selectedSlots.includes(slot.id);
                         return (
@@ -396,7 +402,7 @@ export default function PublicCadastro() {
 
           {/* Sticky Bottom Submit Bar */}
           <footer
-            className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-[var(--ef-border)] px-4 py-3 backdrop-blur-md"
+            className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md px-4 py-3 backdrop-blur-md"
             style={{ background: "color-mix(in srgb, var(--ef-bg) 95%, transparent)" }}
           >
             <button

@@ -1,6 +1,8 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { Modal, Button } from "./UI";
+import TimeSelect from "./TimeSelect";
 import { getAvailabilitySlotId, parseAvailability } from "../utils/helpers";
+import { eventDayDateLabel } from "../utils/date";
 import { capitalizeFirst } from "../utils/text";
 import { useBeforeUnload } from "../hooks/useBeforeUnload";
 import { useKeyboardShortcut } from "../hooks/useKeyboardShortcut";
@@ -20,8 +22,25 @@ interface ShiftEditorModalProps {
   schedule: ScheduleBlock[];
   departmentId?: string | null;
   coordinatorName?: string | null;
+  dataEvento?: string | null;
   onClose: () => void;
   onSave: (payload: ShiftEditorPayload) => void;
+}
+
+/** '9:30' → { hour: '9', minute: '30' }; valor vazio/inválido → ambas ''. */
+function splitTime(value: string): { hour: string; minute: string } {
+  const match = /^(\d{1,2}):(\d{1,2})$/.exec((value || "").trim());
+  if (!match) return { hour: "", minute: "" };
+  return {
+    hour: String(Number(match[1])),
+    minute: String(Number(match[2])).padStart(2, "0"),
+  };
+}
+
+/** Normaliza um horário salvo para o formato da grade ('08:00' → '8:00'). */
+function joinTime(value: string): string {
+  const { hour, minute } = splitTime(value);
+  return hour && minute ? `${hour}:${minute}` : value;
 }
 
 type ResponsibleKind = "coordenador" | "voluntario" | "assistente";
@@ -36,6 +55,7 @@ export default function ShiftEditorModal({
   schedule,
   departmentId,
   coordinatorName,
+  dataEvento,
   onClose,
   onSave,
 }: ShiftEditorModalProps) {
@@ -45,8 +65,8 @@ export default function ShiftEditorModal({
     : null;
 
   const [blockId, setBlockId] = useState(shiftEditor?.blockId || schedule[0]?.id || "");
-  const [startTime, setStartTime] = useState(currentShift?.start || "");
-  const [endTime, setEndTime] = useState(currentShift?.end || "");
+  const [startTime, setStartTime] = useState(joinTime(currentShift?.start || ""));
+  const [endTime, setEndTime] = useState(joinTime(currentShift?.end || ""));
   const [description, setDescription] = useState(currentShift?.description || "");
   const [vagas, setVagas] = useState<number | string>(currentShift?.vagas || 0);
   const [responsible, setResponsible] = useState(currentShift?.responsible || "");
@@ -55,8 +75,8 @@ export default function ShiftEditorModal({
   const [manualName, setManualName] = useState(currentShift?.manualNames?.[0] || "");
 
   const hasChanges =
-    startTime !== (currentShift?.start || "") ||
-    endTime !== (currentShift?.end || "") ||
+    startTime !== joinTime(currentShift?.start || "") ||
+    endTime !== joinTime(currentShift?.end || "") ||
     description !== (currentShift?.description || "") ||
     vagas !== (currentShift?.vagas || 0) ||
     responsible !== (currentShift?.responsible || "") ||
@@ -85,6 +105,13 @@ export default function ShiftEditorModal({
     }
     return seen;
   }, [schedule, currentBlock?.day]);
+
+  /** Rótulo do dia no select — "Dia do Evento" ganha a data do mês (assembleia). */
+  function dayLabel(day: string): string {
+    if (day !== "Dia do Evento") return day;
+    const dateLabel = eventDayDateLabel(day, dataEvento);
+    return dateLabel ? `Dia do Evento · ${dateLabel}` : day;
+  }
 
   function selectBlockByDayPeriod(day: string, period: string) {
     const match =
@@ -205,7 +232,7 @@ export default function ShiftEditorModal({
               >
                 {days.map((day) => (
                   <option key={day} value={day}>
-                    {day}
+                    {dayLabel(day)}
                   </option>
                 ))}
               </select>
@@ -228,24 +255,14 @@ export default function ShiftEditorModal({
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <label className="block">
+          <div className="block">
             <span className="ef-label">Início</span>
-            <input
-              value={startTime}
-              onChange={(event) => setStartTime(event.target.value)}
-              placeholder="Ex: 8:00"
-              className="ef-input"
-            />
-          </label>
-          <label className="block">
+            <TimeSelect value={startTime} onChange={setStartTime} label="Início" />
+          </div>
+          <div className="block">
             <span className="ef-label">Fim</span>
-            <input
-              value={endTime}
-              onChange={(event) => setEndTime(event.target.value)}
-              placeholder="Ex: 9:30"
-              className="ef-input"
-            />
-          </label>
+            <TimeSelect value={endTime} onChange={setEndTime} label="Fim" />
+          </div>
         </div>
 
         <label className="block">

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import DateFieldBR from "../components/DateFieldBR";
-import { brDateToIso, eventDayDateLabel, isoToBrDate, maskDateBr, weekdayNameFromIso } from "../utils/date";
+import { brDateToIso, dateToIso, eventDayDateLabel, isoToBrDate, maskDateBr, weekdayNameFromIso } from "../utils/date";
 
 /** Wrapper controlado: o pai guarda o ISO, como no EventSelector. */
 function Controlled({ initial = "" }: { initial?: string }) {
@@ -110,5 +110,13 @@ describe("eventDayDateLabel", () => {
     expect(eventDayDateLabel("Sexta-feira", null)).toBe("");
     expect(eventDayDateLabel("Sexta-feira", "")).toBe("");
     expect(eventDayDateLabel("Segunda-feira", "2027-07-23")).toBe("");
+  });
+});
+
+describe("dateToIso", () => {
+  it("converte a data local (Date) para ISO YYYY-MM-DD", () => {
+    expect(dateToIso(new Date(2027, 0, 5, 15, 30))).toBe("2027-01-05");
+    expect(dateToIso(new Date(2027, 11, 24, 0, 10))).toBe("2027-12-24");
+    expect(dateToIso(new Date(2026, 11, 16, 23, 59))).toBe("2026-12-16");
   });
 });

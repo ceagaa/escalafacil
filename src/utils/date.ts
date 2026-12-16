@@ -41,6 +41,14 @@ const CONGRESS_DAY_OFFSET: Record<string, number> = {
   "Domingo": 2,
 };
 
+/** Data local do navegador → ISO 'YYYY-MM-DD' (ex.: Date → '2027-01-23'). */
+export function dateToIso(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 /** Nome do dia da semana em pt-BR para uma data ISO (ex.: '2027-01-23' → 'Sábado'). */
 export function weekdayNameFromIso(iso?: string | null): string {
   if (!iso) return "";

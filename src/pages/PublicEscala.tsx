@@ -327,7 +327,7 @@ export default function PublicEscala() {
                     )}
 
                     {visibleShifts.map((shift) => {
-                      const live = isShiftHappeningNow(block.day, shift, now);
+                      const live = isShiftHappeningNow(block.day, shift, now, evento?.data_evento);
                       const names = [
                         ...shift.volunteers,
                         ...shift.manualNames.map((name) => name + " (Avulso)"),

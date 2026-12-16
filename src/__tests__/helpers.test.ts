@@ -49,6 +49,21 @@ describe("isShiftHappeningNow", () => {
     expect(isShiftHappeningNow("Sexta-feira", { start: "", end: "" }, sextaAs830)).toBe(false);
     expect(isShiftHappeningNow(null, { start: "08:00", end: "09:30" }, sextaAs830)).toBe(false);
   });
+
+  it("assembleia: 'Dia do Evento' casa com a data do evento", () => {
+    // sexta-feira, 20/08/2027 — o bloco da assembleia é "Dia do Evento".
+    expect(
+      isShiftHappeningNow("Dia do Evento", { start: "08:00", end: "09:30" }, sextaAs830, "2027-08-20")
+    ).toBe(true);
+    // Data do evento diferente de hoje → não é "agora".
+    expect(
+      isShiftHappeningNow("Dia do Evento", { start: "08:00", end: "09:30" }, sextaAs830, "2027-08-21")
+    ).toBe(false);
+    // Sem data do evento informada → nunca casa.
+    expect(
+      isShiftHappeningNow("Dia do Evento", { start: "08:00", end: "09:30" }, sextaAs830)
+    ).toBe(false);
+  });
 });
 
 describe("sortScheduleBlocks", () => {
@@ -168,15 +183,26 @@ describe("isCurrentShift", () => {
 });
 
 describe("findActiveShiftId", () => {
+  // sexta-feira, 20/08/2027, 10:00.
+  const sextaAs1000 = new Date(2027, 7, 20, 10, 0);
+
   it("returns null if schedule day does not match today", () => {
     const blocks = initialSchedule.slice(0, 2);
-    expect(findActiveShiftId(blocks, "Sexta-feira", "Domingo", 600)).toBe(null);
+    // Domingo, 22/08/2027.
+    expect(findActiveShiftId(blocks, "Sexta-feira", new Date(2027, 7, 22, 10, 0))).toBe(null);
   });
 
   it("returns the active shift id when within range", () => {
     const blocks = initialSchedule.slice(0, 2);
-    const active = findActiveShiftId(blocks, "Sexta-feira", "Sexta-feira", 600);
+    const active = findActiveShiftId(blocks, "Sexta-feira", sextaAs1000);
     expect(active).toBe("sex-m-2");
+  });
+
+  it("assembleia: encontra o turno ativo no 'Dia do Evento' (data do evento)", () => {
+    const blocks = initialSchedule.slice(0, 2);
+    expect(findActiveShiftId(blocks, "Dia do Evento", sextaAs1000, "2027-08-20")).toBe("sex-m-2");
+    expect(findActiveShiftId(blocks, "Dia do Evento", sextaAs1000, "2027-08-21")).toBe(null);
+    expect(findActiveShiftId(blocks, "Dia do Evento", sextaAs1000)).toBe(null);
   });
 });
 

@@ -1,4 +1,5 @@
 import { encryptData, decryptData, isLocalStorageAvailable } from "./crypto";
+import { dateToIso } from "./date";
 import type {
   AvailabilitySlot,
   DayThemeEntry,
@@ -339,13 +340,29 @@ export function isCurrentShift(shift: Pick<Shift, "start" | "end">, currentMinut
   return currentMinutes >= start && currentMinutes < end;
 }
 
+/**
+ * O dia da programação é o de hoje? Compara com o dia da semana atual e, nas
+ * assembleias (bloco "Dia do Evento"), com a data do evento (`dataEvento` ISO).
+ */
+export function isScheduleDayToday(
+  day: string | null | undefined,
+  date: Date = new Date(),
+  dataEvento?: string | null
+): boolean {
+  const label = String(day ?? "").trim();
+  if (label === getTodayScheduleDay(date)) return true;
+  return label === "Dia do Evento" && Boolean(dataEvento) && dataEvento === dateToIso(date);
+}
+
+/** Id do turno em curso agora no dia informado (null quando nada está ao vivo). */
 export function findActiveShiftId(
   blocks: ScheduleBlock[],
   scheduleDay: string,
-  todayDay: string,
-  currentMinutes: number
+  date: Date = new Date(),
+  dataEvento?: string | null
 ): string | null {
-  if (scheduleDay !== todayDay) return null;
+  if (!isScheduleDayToday(scheduleDay, date, dataEvento)) return null;
+  const currentMinutes = getCurrentMinutes(date);
   for (const block of blocks) {
     const activeShift = block.shifts.find((shift) => isCurrentShift(shift, currentMinutes));
     if (activeShift) return activeShift.id;
@@ -357,14 +374,18 @@ export function findActiveShiftId(
  * O turno está acontecendo agora? Usa o dia e o horário do navegador:
  * o dia do bloco precisa ser o dia de hoje e o horário atual precisa estar
  * dentro do intervalo início → fim (fim exclusivo).
+ *
+ * `dataEvento` (ISO 'YYYY-MM-DD') é o dia do evento — nas assembleias o bloco
+ * é "Dia do Evento" e não tem nome de dia da semana; nesse caso o "hoje" é
+ * comparado com a própria data do evento.
  */
 export function isShiftHappeningNow(
   day: string | null | undefined,
   shift: Pick<Shift, "start" | "end">,
-  date: Date = new Date()
+  date: Date = new Date(),
+  dataEvento?: string | null
 ): boolean {
-  const dayMatches = String(day ?? "").trim() === getTodayScheduleDay(date);
-  if (!dayMatches) return false;
+  if (!isScheduleDayToday(day, date, dataEvento)) return false;
   return isCurrentShift(shift, getCurrentMinutes(date));
 }
 

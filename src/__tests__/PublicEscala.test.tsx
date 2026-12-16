@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import PublicEscala from "../pages/PublicEscala";
+import { dateToIso } from "../utils/date";
 
 const mocks = vi.hoisted(() => ({
   apiGet: vi.fn(),
@@ -68,11 +69,15 @@ function configure({
   scheduleError,
   evento = null,
   blocks = scheduleBlocks,
+  shiftRows = shifts,
+  assignments = shiftVolunteers,
 }: {
   department: any;
   scheduleError?: unknown;
   evento?: any;
   blocks?: any[];
+  shiftRows?: any[];
+  assignments?: any[];
 }) {
   mocks.apiGet.mockImplementation(async (path: string) => {
     if (path.endsWith("/links")) return evento?.id ?? null;
@@ -81,8 +86,8 @@ function configure({
       if (scheduleError) throw scheduleError;
       return {
         blocks,
-        shifts,
-        assignments: shiftVolunteers,
+        shifts: shiftRows,
+        assignments,
         volunteers,
       };
     }
@@ -304,5 +309,58 @@ describe("PublicEscala", () => {
     // Limpar a busca restaura os turnos.
     fireEvent.change(search, { target: { value: "" } });
     expect(screen.getByText("João")).toBeDefined();
+  });
+
+  it("marca com AGORA o turno ao vivo em assembleia ('Dia do Evento' = hoje)", async () => {
+    const agora = new Date();
+    const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
+    const fmt = (minutes: number) =>
+      `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+    // Janela que cobre o minuto atual (fim exclusivo → +1 min).
+    const vivoStart = fmt(Math.max(0, minutosAgora - 30));
+    const vivoEnd = fmt(Math.min(24 * 60 - 1, minutosAgora + 31));
+    // Outro turno no mesmo bloco, longe do horário atual.
+    const foraInicio = minutosAgora < 12 * 60 ? "20:00" : "2:00";
+    const foraFim = minutosAgora < 12 * 60 ? "21:00" : "3:00";
+
+    configure({
+      department: { id: "d-1", name: "Batismo" },
+      evento: { id: "ev-1", tipo: "assembleia_circuito", data_evento: dateToIso(agora) },
+      blocks: [
+        {
+          id: "ev-manha",
+          day: "Dia do Evento",
+          period: "Manhã",
+          responsible: null,
+          accent: null,
+          department_id: "d-1",
+        },
+      ],
+      shiftRows: [
+        {
+          id: "ev-s-1",
+          block_id: "ev-manha",
+          start_time: vivoStart,
+          end_time: vivoEnd,
+          department_id: "d-1",
+        },
+        {
+          id: "ev-s-2",
+          block_id: "ev-manha",
+          start_time: foraInicio,
+          end_time: foraFim,
+          department_id: "d-1",
+        },
+      ],
+      assignments: [],
+    });
+
+    renderAt("batismo");
+
+    await waitFor(() => {
+      expect(screen.getByText("AGORA")).toBeDefined();
+    });
+    // Só o turno em curso é marcado — o outro segue sem o aviso.
+    expect(screen.getAllByText("AGORA")).toHaveLength(1);
   });
 });

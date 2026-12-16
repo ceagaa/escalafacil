@@ -2,8 +2,6 @@ import { useState, useCallback, useMemo } from "react";
 import {
   dayTheme,
   UNASSIGNED_LABEL,
-  getCurrentMinutes,
-  getTodayScheduleDay,
   findActiveShiftId,
   buildAssignmentMessage,
   buildDaySummary,
@@ -102,8 +100,6 @@ export default function ScheduleView({
   const [deleteModal, setDeleteModal] = useState<DeleteModalState | null>(null);
   // Aba de período (Manhã/Tarde) — mesmo segmented control dos voluntários.
   const [activePeriod, setActivePeriod] = useState<string | null>(null);
-  const currentMinutes = getCurrentMinutes(now);
-  const todayDay = getTodayScheduleDay(now);
 
   const eventDays = useMemo(() => getEventDays(eventType, dataEvento), [eventType, dataEvento]);
   const isSingleDay = eventDays.length === 1;
@@ -121,7 +117,8 @@ export default function ScheduleView({
 
   // Em evento de dia único o dia real é o do evento, não o `activeDay` do App.
   const effectiveDay = isSingleDay ? eventDays[0]?.label || "" : activeDay;
-  const activeShiftId = findActiveShiftId(dayCards, effectiveDay, todayDay, currentMinutes);
+  // Turno em curso agora — reconhece "Dia do Evento" (assembleia) via dataEvento.
+  const activeShiftId = findActiveShiftId(dayCards, effectiveDay, now, dataEvento);
 
   const daySummary = useMemo(
     () => buildDaySummary(dayCards, effectiveDay, volunteers, departmentName),
@@ -407,11 +404,15 @@ export default function ScheduleView({
                   );
                 })}
 
-                {/* Período sem turnos: apenas o aviso — a criação é pelo botão fixo "Nova escala". */}
+                {/* Período sem turnos: aviso clicável que abre a criação (mesmo destino do "Nova escala"). */}
                 {block.shifts.length === 0 && (
-                  <p className="rounded-card border border-dashed border-[var(--ef-border)] px-4 py-6 text-center text-sm text-[var(--ef-muted)]">
-                    Nenhum turno em {block.period} ainda — use “Nova escala” para criar o primeiro.
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onCreateShift(block.id)}
+                    className="w-full rounded-card border border-dashed border-[var(--ef-border)] px-4 py-6 text-center text-sm text-[var(--ef-muted)] transition-colors hover:border-[var(--ef-accent)] hover:text-[var(--ef-text)]"
+                  >
+                    Clique aqui para criar o primeiro turno da {block.period}
+                  </button>
                 )}
               </section>
             );

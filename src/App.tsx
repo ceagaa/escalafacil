@@ -765,7 +765,7 @@ function AppLayout() {
       </nav>
 
       {shiftEditor && (
-        <ShiftEditorModal shiftEditor={shiftEditor} volunteers={volunteers} schedule={scheduleForEditor} departmentId={departmentId} coordinatorName={isCoordinator ? user?.name || null : null} onClose={() => setShiftEditor(null)} onSave={saveShiftFromModal} />
+        <ShiftEditorModal shiftEditor={shiftEditor} volunteers={volunteers} schedule={scheduleForEditor} departmentId={departmentId} coordinatorName={isCoordinator ? user?.name || null : null} dataEvento={activeEvent?.data_evento} onClose={() => setShiftEditor(null)} onSave={saveShiftFromModal} />
       )}
 
       {allocateModal && (

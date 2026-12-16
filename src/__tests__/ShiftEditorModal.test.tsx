@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import ShiftEditorModal from "../components/ShiftEditorModal";
 
 vi.mock("../services/departmentService", () => ({
@@ -39,6 +39,18 @@ beforeEach(() => {
   (listDepartmentMembers as any).mockResolvedValue([]);
 });
 
+/** Abre o seletor de horário (coluna de hora + coluna de minuto) e escolhe os dois. */
+function pickTime(label: string, hour: string, minute: string) {
+  fireEvent.click(screen.getByLabelText(label));
+  const dialog = screen.getByRole("dialog", { name: `Seletor de horário — ${label}` });
+  const hours = within(dialog).getByRole("listbox", { name: "Hora" });
+  const minutes = within(dialog).getByRole("listbox", { name: "Minuto" });
+  fireEvent.click(within(hours).getByRole("option", { name: hour, exact: true }));
+  fireEvent.click(within(minutes).getByRole("option", { name: minute, exact: true }));
+  // A escolha já foi aplicada; Esc fecha só o seletor (não o modal).
+  fireEvent.keyDown(screen.getByLabelText(label), { key: "Escape" });
+}
+
 describe("ShiftEditorModal", () => {
   it("renders create mode with schedule fields", () => {
     render(
@@ -51,8 +63,8 @@ describe("ShiftEditorModal", () => {
       />
     );
     expect(screen.getByRole("heading", { name: "Criar turno" })).toBeDefined();
-    expect(screen.getByPlaceholderText("Ex: 8:00")).toBeDefined();
-    expect(screen.getByPlaceholderText("Ex: 9:30")).toBeDefined();
+    expect(screen.getByLabelText("Início")).toBeDefined();
+    expect(screen.getByLabelText("Fim")).toBeDefined();
     expect(screen.getByPlaceholderText("Ex: Guarda Volumes — Entrada principal")).toBeDefined();
     // Dia + Período (criação) e Responsável
     expect(screen.getByLabelText("Dia")).toBeDefined();
@@ -91,8 +103,8 @@ describe("ShiftEditorModal", () => {
     fireEvent.change(dia, { target: { value: "Sábado" } });
     expect((screen.getByLabelText("Período") as HTMLSelectElement).value).toBe("Manhã");
 
-    fireEvent.change(screen.getByPlaceholderText("Ex: 8:00"), { target: { value: "10:00" } });
-    fireEvent.change(screen.getByPlaceholderText("Ex: 9:30"), { target: { value: "11:00" } });
+    pickTime("Início", "10", "00");
+    pickTime("Fim", "11", "00");
     fireEvent.click(screen.getByRole("button", { name: "Criar turno" }));
 
     await waitFor(() => {
@@ -128,8 +140,8 @@ describe("ShiftEditorModal", () => {
     expect(optionValues).toEqual(expect.arrayContaining(["Paulo", "Rita", "João", "Maria", "Carla"]));
 
     fireEvent.change(select, { target: { value: "Carla" } });
-    fireEvent.change(screen.getByPlaceholderText("Ex: 8:00"), { target: { value: "8:00" } });
-    fireEvent.change(screen.getByPlaceholderText("Ex: 9:30"), { target: { value: "9:30" } });
+    pickTime("Início", "8", "00");
+    pickTime("Fim", "9", "30");
     fireEvent.click(screen.getByRole("button", { name: "Criar turno" }));
 
     await waitFor(() => {
@@ -166,8 +178,8 @@ describe("ShiftEditorModal", () => {
       />
     );
 
-    fireEvent.change(screen.getByPlaceholderText("Ex: 8:00"), { target: { value: "8:00" } });
-    fireEvent.change(screen.getByPlaceholderText("Ex: 9:30"), { target: { value: "9:30" } });
+    pickTime("Início", "8", "00");
+    pickTime("Fim", "9", "30");
     fireEvent.click(screen.getByText("Adicionar nome não cadastrado (Avulso)"));
     fireEvent.change(screen.getByPlaceholderText("Ex: Irmão Joãozinho"), {
       target: { value: "Irmão Joãozinho" },
@@ -214,12 +226,67 @@ describe("ShiftEditorModal", () => {
       />
     );
     expect(screen.getByText("Editar turno")).toBeDefined();
-    expect(screen.getByDisplayValue("8:00")).toBeDefined();
-    expect(screen.getByDisplayValue("9:30")).toBeDefined();
+    expect(screen.getByLabelText("Início")).toHaveTextContent("8:00");
+    expect(screen.getByLabelText("Fim")).toHaveTextContent("9:30");
     expect(screen.getByDisplayValue("Porta principal")).toBeDefined();
     expect((screen.getByLabelText("Responsável") as HTMLSelectElement).value).toBe("Maria");
     // modo edição não mostra Dia/Período
     expect(screen.queryByLabelText("Dia")).toBeNull();
     expect(screen.queryByLabelText("Período")).toBeNull();
+  });
+
+  it("seletor de horário: coluna de hora (6–18) e de minuto (de 5 em 5), sem AM/PM", () => {
+    render(
+      <ShiftEditorModal
+        shiftEditor={{ blockId: "sex-manha", shiftId: null }}
+        volunteers={[]}
+        schedule={schedule}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText("Início"));
+    const dialog = screen.getByRole("dialog", { name: "Seletor de horário — Início" });
+    const hours = within(dialog).getByRole("listbox", { name: "Hora" });
+    const minutes = within(dialog).getByRole("listbox", { name: "Minuto" });
+
+    expect(within(hours).getAllByRole("option").map((option) => option.textContent)).toEqual(
+      Array.from({ length: 13 }, (_, index) => String(index + 6))
+    );
+    expect(within(minutes).getAllByRole("option").map((option) => option.textContent)).toEqual(
+      Array.from({ length: 12 }, (_, index) => String(index * 5).padStart(2, "0"))
+    );
+
+    // Sem indicação de AM/PM.
+    expect(dialog.textContent).not.toMatch(/AM|PM/i);
+    // Sem botão de OK: a escolha é aplicada assim que hora + minuto estão marcados.
+    expect(within(dialog).queryByRole("button", { name: "OK" })).toBeNull();
+    fireEvent.click(within(hours).getByRole("option", { name: "7", exact: true }));
+    fireEvent.click(within(minutes).getByRole("option", { name: "40", exact: true }));
+    expect(screen.getByLabelText("Início")).toHaveTextContent("7:40");
+    expect(screen.getByLabelText("Início")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("em assembleia, mostra a data do mês no dia 'Dia do Evento'", () => {
+    const assembleiaSchedule = [
+      { id: "evento-manha", day: "Dia do Evento", period: "Manhã", shifts: [] },
+    ];
+    render(
+      <ShiftEditorModal
+        shiftEditor={{ blockId: "evento-manha", shiftId: null }}
+        volunteers={[]}
+        schedule={assembleiaSchedule}
+        dataEvento="2027-01-16"
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+    const dia = screen.getByLabelText("Dia") as HTMLSelectElement;
+    expect(Array.from(dia.options).map((option) => option.textContent)).toEqual([
+      "Dia do Evento · 16/01/2027",
+    ]);
+    // o valor enviado continua sendo o identificador do bloco
+    expect(dia.value).toBe("Dia do Evento");
   });
 });

@@ -58,12 +58,20 @@ describe("ScheduleView — criação de turnos", () => {
     expect(screen.queryByRole("button", { name: /Adicionar outro turno/ })).toBeNull();
   });
 
-  it("período vazio mostra só o aviso e a criação acontece pelo 'Nova escala'", () => {
+  it("período vazio mostra o aviso clicável e a criação acontece por ele ou pelo 'Nova escala'", () => {
     const props = baseProps([emptyBlock]);
     render(<ScheduleView {...props} />);
 
-    expect(screen.getByText(/Nenhum turno em Manhã ainda/)).toBeDefined();
+    expect(screen.getByText(/Clique aqui para criar o primeiro turno da Manhã/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /Nova escala/ }));
+    expect(props.onCreateShift).toHaveBeenCalledWith("b-manha");
+  });
+
+  it("o aviso de período vazio cria o turno ao ser clicado", () => {
+    const props = baseProps([emptyBlock]);
+    render(<ScheduleView {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Clique aqui para criar o primeiro turno da Manhã/ }));
     expect(props.onCreateShift).toHaveBeenCalledWith("b-manha");
   });
 
@@ -88,13 +96,13 @@ describe("ScheduleView — abas Manhã/Tarde", () => {
     expect(tabs[1]).toHaveAttribute("aria-selected", "false");
 
     // Padrão: Manhã visível, Tarde (Portaria) oculta.
-    expect(screen.getByText(/Nenhum turno em Manhã ainda/)).toBeDefined();
+    expect(screen.getByText(/Clique aqui para criar o primeiro turno da Manhã/)).toBeDefined();
     expect(screen.queryByText("Portaria")).toBeNull();
 
     fireEvent.click(tabs[1]);
     expect(tabs[1]).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("Portaria")).toBeDefined();
-    expect(screen.queryByText(/Nenhum turno em Manhã ainda/)).toBeNull();
+    expect(screen.queryByText(/Clique aqui para criar o primeiro turno da Manhã/)).toBeNull();
   });
 
   it("troca a criação para o período visível ao mudar de aba", () => {

@@ -211,6 +211,45 @@ describe("PublicCadastro", () => {
     expect(screen.queryByText(/Manhã e\/ou Tarde/)).toBeNull();
   });
 
+  it("assembleia: botões Manhã/Tarde ocupam a largura toda (coluna única)", async () => {
+    configureDept({
+      department: { id: "d-1", name: "Batismo" },
+      links: "ev-1",
+      evento: { id: "ev-1", tipo: "assembleia_circuito", data_evento: "2026-10-17" },
+    });
+    renderWithSlug();
+    await waitFor(() => {
+      expect(screen.getByText("Você pode selecionar um ou os dois períodos")).toBeDefined();
+    });
+
+    // Cada período vira um grupo de 1 slot → grid de coluna única (largura total).
+    const manha = screen.getByText("Manhã").closest("button")!;
+    const tarde = screen.getByText("Tarde").closest("button")!;
+    expect(manha.parentElement!.className).toContain("grid-cols-1");
+    expect(tarde.parentElement!.className).toContain("grid-cols-1");
+    expect(manha.parentElement!.className).not.toContain("grid-cols-2");
+  });
+
+  it("congresso: turnos continuam em duas colunas", async () => {
+    configureDept({ department: { id: "d-1", name: "Test Dept" } });
+    renderWithSlug();
+    await waitFor(() => {
+      expect(screen.getAllByText("Sexta-feira").length).toBeGreaterThanOrEqual(1);
+    });
+    const manha = screen.getAllByText("Manhã")[0].closest("button")!;
+    expect(manha.parentElement!.className).toContain("grid-cols-2");
+  });
+
+  it("rodapé com o botão Confirmar não tem borda superior", async () => {
+    configureDept({ department: { id: "d-1", name: "Test Dept" } });
+    renderWithSlug();
+    await waitFor(() => {
+      expect(screen.getByText("Confirmar disponibilidade")).toBeDefined();
+    });
+    const footer = screen.getByText("Confirmar disponibilidade").closest("footer")!;
+    expect(footer.className).not.toContain("border-t");
+  });
+
   it("capitaliza a primeira letra de nome e congregação", async () => {
     configureDept({ department: { id: "d-1", name: "Indicadores" } });
     mocks.apiPost.mockResolvedValue({});
