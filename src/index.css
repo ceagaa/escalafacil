@@ -326,11 +326,11 @@ iframe {
   background: var(--ef-card-hover);
 }
 
-/* card-action: cabeçalho com ícone + bloco de ações empilhadas */
+/* card-action: cabeçalho com ícone + bloco de ações empilhadas (gap-gutter-md) */
 .ef-card-action {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 /* --- botões (pill, min 48px, label-lg 14/600) --- */
@@ -449,6 +449,11 @@ iframe {
   min-height: 36px;
   padding: 8px 16px;
   font-size: 13px;
+}
+
+/* altura de referência do print (44px) — alvo de toque mínimo do design system */
+.ef-btn-44 {
+  min-height: 44px;
 }
 
 .ef-btn-lg {

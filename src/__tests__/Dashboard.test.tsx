@@ -413,9 +413,9 @@ describe("Dashboard", () => {
     it("mostra os links públicos com botões de WhatsApp", () => {
       (useAuth as any).mockReturnValue(deptAuth);
       renderDashboard();
-      expect(screen.getByText("Cadastro de Voluntários")).toBeDefined();
-      expect(screen.getByText("Escala Pública")).toBeDefined();
-      expect(screen.getAllByText("WhatsApp").length).toBeGreaterThanOrEqual(2);
+      expect(screen.getByText("Convite para voluntários")).toBeDefined();
+      expect(screen.getByRole("heading", { name: "Escala" })).toBeDefined();
+      expect(screen.getAllByText("WhatsApp").length).toBeGreaterThanOrEqual(1);
     });
 
     it("não mostra os atalhos de módulo removidos", () => {
@@ -464,8 +464,8 @@ describe("Dashboard", () => {
       expect(mockNavigate).toHaveBeenCalledWith("/voluntarios");
 
       await waitFor(() => {
-        expect(screen.getByText("Vagas em aberto")).toBeDefined();
-        expect(screen.getByText("1/3")).toBeDefined();
+        expect(screen.getByText("Cobertura da escala")).toBeDefined();
+        expect(screen.getByText("0/1")).toBeDefined();
         expect(screen.getByText("2 vagas")).toBeDefined();
       });
 

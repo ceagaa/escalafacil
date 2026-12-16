@@ -14,6 +14,7 @@ import { capitalizeFirst } from "../utils/text";
 import ConfirmModal from "../components/ConfirmModal";
 import { useModalDismiss } from "../hooks/useModalDismiss";
 import ShareActions from "../components/ShareActions";
+import CopyButton from "../components/CopyButton";
 import { Skeleton, SkeletonStat } from "../components/Skeleton";
 import {
   fetchEventDepartments,
@@ -49,6 +50,11 @@ interface DeptCoverage {
   total: number;
   filled: number;
   open: number;
+  /** Turnos com vagas definidas e quantos já estão com todas as vagas ocupadas. */
+  shiftsTotal: number;
+  shiftsFilled: number;
+  /** Dias da escala com vagas, na ordem do evento (alimenta a mensagem de cobertura). */
+  days: string[];
   openShifts: ShiftCoverage[];
 }
 
@@ -88,6 +94,9 @@ async function fetchDeptCoverage(departmentId: string, eventoTipo?: string | nul
 
   let total = 0;
   let filledTotal = 0;
+  let shiftsTotal = 0;
+  let shiftsFilled = 0;
+  const coveredDays = new Set<string>();
   const openShifts: ShiftCoverage[] = [];
 
   for (const shift of payload?.shifts ?? []) {
@@ -98,6 +107,12 @@ async function fetchDeptCoverage(departmentId: string, eventoTipo?: string | nul
     const filled = assignedByShift.get(shift.id) ?? 0;
     total += vagas;
     filledTotal += Math.min(filled, vagas);
+
+    if (vagas > 0) {
+      shiftsTotal += 1;
+      if (filled >= vagas) shiftsFilled += 1;
+      coveredDays.add(block.day);
+    }
 
     const open = Math.max(0, vagas - filled);
     if (open > 0) {
@@ -131,7 +146,15 @@ async function fetchDeptCoverage(departmentId: string, eventoTipo?: string | nul
     return a.start.localeCompare(b.start);
   });
 
-  return { total, filled: filledTotal, open: total - filledTotal, openShifts };
+  return {
+    total,
+    filled: filledTotal,
+    open: total - filledTotal,
+    shiftsTotal,
+    shiftsFilled,
+    days: [...coveredDays].sort((a, b) => dayRank(a) - dayRank(b)),
+    openShifts,
+  };
 }
 
 
@@ -704,7 +727,7 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {toast && (
         <div role="alert" className="app-toast fixed left-1/2 top-6 -translate-x-1/2 rounded-full bg-navy-800 px-5 py-3 text-sm font-semibold text-white shadow-xl">{toast}</div>
       )}
@@ -744,21 +767,23 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
             >
               <span className="flex items-center justify-between gap-2">
                 <span className="ef-eyebrow">Turnos</span>
-                <i className="fi fi-rr-calendar-lines text-[18px] text-[var(--ef-ok-ink)]" aria-hidden="true" />
+                <i className="fi fi-rr-calendar-check text-[18px] text-success" aria-hidden="true" />
               </span>
               <span className="flex flex-wrap items-baseline gap-1">
-                <span className="text-[28px] font-bold leading-[34px] tracking-[-0.4px] text-[var(--ef-text)] tabular-nums">
-                  {deptStats?.shifts ?? "—"}
-                </span>
-                {coverage && coverage.total > 0 ? (
-                  <span className="text-xs leading-4 text-[var(--ef-muted)]">
-                    <span className={`font-semibold ${coverage.open > 0 ? "text-[var(--ef-warn-ink)]" : "text-[var(--ef-ok-ink)]"}`}>
-                      {coverage.filled}/{coverage.total}
-                    </span>{" "}
-                    vagas preenchidas
-                  </span>
+                {coverage && coverage.shiftsTotal > 0 ? (
+                  <>
+                    <span className="text-[28px] font-bold leading-[34px] tracking-[-0.4px] text-[var(--ef-text)] tabular-nums">
+                      {coverage.shiftsFilled}/{coverage.shiftsTotal}
+                    </span>
+                    <span className="text-xs leading-4 text-success">preenchidos</span>
+                  </>
                 ) : (
-                  <span className="text-xs leading-4 text-[var(--ef-muted)]">na escala</span>
+                  <>
+                    <span className="text-[28px] font-bold leading-[34px] tracking-[-0.4px] text-[var(--ef-text)] tabular-nums">
+                      {deptStats?.shifts ?? "—"}
+                    </span>
+                    <span className="text-xs leading-4 text-[var(--ef-muted)]">na escala</span>
+                  </>
                 )}
               </span>
             </button>
@@ -766,11 +791,11 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
         )}
       </section>
 
-      {/* Cobertura / vagas em aberto — barra de progresso + lista acionável */}
+      {/* Cobertura da escala — barra de progresso + lista acionável */}
       {coverage && (
-        <section className="ef-card space-y-4 p-4" aria-labelledby="open-shifts-title">
+        <section className="ef-card space-y-3 p-4" aria-labelledby="coverage-title">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="open-shifts-title" className="ef-h3">Vagas em aberto</h2>
+            <h2 id="coverage-title" className="ef-h3">Cobertura da escala</h2>
             <span
               className={`ef-badge ${coverage.open > 0 ? "ef-badge-warn" : coverage.total > 0 ? "ef-badge-ok" : "ef-badge-neutral"}`}
             >
@@ -778,8 +803,8 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
                 `${coverage.open} pendente${coverage.open === 1 ? "" : "s"}`
               ) : coverage.total > 0 ? (
                 <>
-                  <i className="fi fi-rr-check" aria-hidden="true" />
-                  Tudo preenchido
+                  <i className="fi fi-rr-check-circle" aria-hidden="true" />
+                  {Math.round((coverage.filled / coverage.total) * 100)}% completo
                 </>
               ) : (
                 "Sem vagas definidas"
@@ -788,35 +813,31 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
           </div>
 
           {coverage.total > 0 && (
-            <>
+            <div
+              role="progressbar"
+              aria-label="Cobertura das vagas"
+              aria-valuenow={Math.round((coverage.filled / coverage.total) * 100)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-2 w-full overflow-hidden rounded-full bg-[var(--ef-tile-highest)]"
+            >
               <div
-                role="progressbar"
-                aria-label="Cobertura das vagas"
-                aria-valuenow={Math.round((coverage.filled / coverage.total) * 100)}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="h-2 w-full overflow-hidden rounded-full bg-[var(--ef-tile-highest)]"
-              >
-                <div
-                  className="h-full rounded-full transition-[width] duration-state-change ease-out"
-                  style={{
-                    width: `${Math.min(100, Math.round((coverage.filled / coverage.total) * 100))}%`,
-                    background: coverage.open > 0 ? "var(--ef-warn-ink)" : "#10b981",
-                  }}
-                />
-              </div>
-              <p className="ef-meta">
-                {coverage.filled} de {coverage.total} vagas preenchidas
-                {coverage.open > 0 ? ` · ${coverage.open} em aberto` : " · todos os turnos completos"}
-              </p>
-            </>
+                className="h-full rounded-full transition-[width] duration-state-change ease-out"
+                style={{
+                  width: `${Math.min(100, Math.round((coverage.filled / coverage.total) * 100))}%`,
+                  background: coverage.open > 0 ? "var(--ef-warn-ink)" : "#10b981",
+                }}
+              />
+            </div>
           )}
 
           {coverage.openShifts.length === 0 ? (
             <p className="ef-meta">
-              {coverage.total > 0
-                ? "Todos os turnos estão com as vagas preenchidas."
-                : "Nenhum turno com vagas definidas ainda."}
+              {coverage.total === 0
+                ? "Nenhum turno com vagas definidas ainda."
+                : coverage.days.length === 1
+                  ? `Todos os turnos de ${coverage.days[0].toLowerCase()} estão com as vagas preenchidas.`
+                  : "Todos os turnos estão com as vagas preenchidas."}
             </p>
           ) : (
             <div className="divide-y divide-[var(--ef-border)]">
@@ -853,8 +874,10 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
       )}
 
       {/* Compartilhamento rápido — card-action com tile, título e ações */}
-      <section className="space-y-4" aria-labelledby="share-title">
-        <h2 id="share-title" className="ef-eyebrow">Compartilhamento rápido</h2>
+      <section className="space-y-3" aria-labelledby="share-title">
+        <h2 id="share-title" className="text-sm font-semibold uppercase leading-5 tracking-wider text-[var(--ef-muted)]">
+          Compartilhamento rápido
+        </h2>
 
         <div className="grid gap-3 md:grid-cols-2">
           <article className="ef-card ef-card-action p-4">
@@ -863,8 +886,8 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
                 <i className="fi fi-rr-user-add text-lg" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <h3 className="ef-h3">Cadastro de Voluntários</h3>
-                <p className="ef-meta mt-1">Link público para novos voluntários</p>
+                <h3 className="ef-h3">Convite para voluntários</h3>
+                <p className="ef-meta mt-1">Envie o link para que os voluntários se cadastrem e informem sua disponibilidade.</p>
               </div>
             </div>
             <ShareActions
@@ -878,21 +901,33 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
 
           <article className="ef-card ef-card-action p-4">
             <div className="flex items-start gap-3">
-              <div className="ef-icon-tile">
+              <div className="ef-icon-tile !bg-[var(--ef-tile-high)] !text-[var(--ef-accent-strong)]">
                 <i className="fi fi-rr-calendar text-lg" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <h3 className="ef-h3">Escala Pública</h3>
-                <p className="ef-meta mt-1">Acesso somente leitura da escala</p>
+                <h3 className="ef-h3">Escala</h3>
+                <p className="ef-meta mt-1">Compartilhe o link para que todos consultem os turnos e horários no dia do evento.</p>
               </div>
             </div>
-            <ShareActions
-              url={scaleLink}
-              message={`Confira a escala de ${departmentName}:`}
-              copyLabel="Copiar link"
-              shareLabel="link da escala pública"
-              variant="grid"
-            />
+            <div className="flex flex-col gap-2">
+              <CopyButton
+                value={scaleLink}
+                label="Compartilhar escala"
+                copiedLabel="Link da escala copiado!"
+                ariaLabel="Copiar link da escala"
+                className="ef-btn ef-btn-44 bg-[var(--ef-secondary-container)] text-[var(--ef-on-secondary-container)]"
+                iconClass="fi fi-rr-share"
+              />
+              <a
+                href={scaleLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ef-btn ef-btn-44 ef-btn-secondary"
+              >
+                <i className="fi fi-rr-arrow-up-right-from-square" aria-hidden="true" />
+                Visualizar escala
+              </a>
+            </div>
           </article>
         </div>
       </section>

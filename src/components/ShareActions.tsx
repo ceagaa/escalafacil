@@ -43,6 +43,7 @@ export default function ShareActions({
         value={url}
         label={copyLabel}
         ariaLabel={shareLabel ? `Copiar ${shareLabel}` : copyLabel}
+        className="ef-btn ef-btn-44 ef-btn-secondary"
       />
       {whatsappHref && (
         <a
@@ -50,7 +51,7 @@ export default function ShareActions({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={shareLabel ? `Compartilhar ${shareLabel} no WhatsApp` : "Compartilhar no WhatsApp"}
-          className="ef-btn ef-btn-sm ef-btn-success"
+          className="ef-btn ef-btn-44 ef-btn-success"
         >
           <i className="fi fi-brands-whatsapp text-sm" aria-hidden="true" />
           {whatsappLabel}
