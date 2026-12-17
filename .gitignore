@@ -82,6 +82,7 @@ diagram.*
 .agents/
 prompts/
 docs/
+docs redis/
 llms.txt
 
 # Database Schemas & Models

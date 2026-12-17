@@ -9,7 +9,7 @@ export default {
     extend: {
       colors: {
         // ------------------------------------------------------------
-        // Design system EscalaFácil (docs redis/escalaf_cil_design_system.md)
+        // Design system EscalaFácil (tokens --ef-* em src/index.css)
         // ------------------------------------------------------------
         success: "#10B981",
         whatsapp: {
