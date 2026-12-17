@@ -201,4 +201,26 @@ describe("VolunteersView", () => {
     fireEvent.click(fab);
     expect(screen.getByPlaceholderText("Nome completo")).toBeDefined();
   });
+
+  it("estado vazio mostra o botão 'Clique aqui para cadastrar o primeiro'", () => {
+    render(<VolunteersView {...baseProps} />);
+
+    expect(screen.getByText("Nenhum voluntário ainda")).toBeDefined();
+    const botao = screen.getByRole("button", { name: "Clique aqui para cadastrar o primeiro" });
+
+    fireEvent.click(botao);
+    expect(screen.getByPlaceholderText("Nome completo")).toBeDefined();
+  });
+
+  it("não mostra o botão do estado vazio quando já existe voluntário", () => {
+    render(
+      <VolunteersView
+        {...baseProps}
+        volunteers={[{ id: "v-1", name: "Carlos", congregation: "", phone: "", active: true }]}
+      />
+    );
+
+    expect(screen.queryByRole("button", { name: "Clique aqui para cadastrar o primeiro" })).toBeNull();
+    expect(screen.getByText("Carlos")).toBeDefined();
+  });
 });

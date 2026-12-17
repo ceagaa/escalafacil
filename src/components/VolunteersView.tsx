@@ -383,6 +383,8 @@ export default function VolunteersView({
               icon="fi fi-rr-user-add"
               title="Nenhum voluntário ainda"
               description="Use o botão abaixo para cadastrar o primeiro."
+              action="Clique aqui para cadastrar o primeiro"
+              onAction={openNewVolunteerModal}
             />
           )
         ) : (
