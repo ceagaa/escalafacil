@@ -79,6 +79,8 @@ export interface ScheduleViewProps {
   onDeleteShift: (blockId: string, shiftId: string) => void;
   onAllocateVolunteers: (state: AllocateModalState) => void;
   departmentName?: string;
+  /** Slug do departamento — usado para montar o link público da escala. */
+  departmentSlug?: string;
   eventType?: string | null;
   dataEvento?: string | null;
 }
@@ -94,6 +96,7 @@ export default function ScheduleView({
   onDeleteShift,
   onAllocateVolunteers,
   departmentName = "",
+  departmentSlug = "",
   eventType,
   dataEvento,
 }: ScheduleViewProps) {
@@ -113,17 +116,37 @@ export default function ScheduleView({
   // volta para o primeiro.
   const effectivePeriod =
     activePeriod && periods.includes(activePeriod) ? activePeriod : periods[0] || "";
-  const visibleBlocks = dayCards.filter((block) => block.period === effectivePeriod);
+  const visibleBlocks = useMemo(
+    () => dayCards.filter((block) => block.period === effectivePeriod),
+    [dayCards, effectivePeriod]
+  );
+
+  // Lookup O(1) por voluntário — evita `find` aninhado por turno (era O(n²)).
+  const volunteerById = useMemo(
+    () => new Map(volunteers.map((volunteer) => [volunteer.id, volunteer])),
+    [volunteers]
+  );
 
   // Em evento de dia único o dia real é o do evento, não o `activeDay` do App.
   const effectiveDay = isSingleDay ? eventDays[0]?.label || "" : activeDay;
   // Turno em curso agora — reconhece "Dia do Evento" (assembleia) via dataEvento.
-  const activeShiftId = findActiveShiftId(dayCards, effectiveDay, now, dataEvento);
+  const activeShiftId = useMemo(
+    () => findActiveShiftId(dayCards, effectiveDay, now, dataEvento),
+    [dayCards, effectiveDay, now, dataEvento]
+  );
 
   const daySummary = useMemo(
     () => buildDaySummary(dayCards, effectiveDay, volunteers, departmentName),
     [dayCards, effectiveDay, volunteers, departmentName]
   );
+
+  // Link público da escala (mesmo endereço compartilhado no Dashboard/Configurações).
+  const scaleLink = departmentSlug
+    ? `${window.location.origin}/${departmentSlug}/escala`
+    : "";
+  // Compartilhar copia só o link da escala pública (colar direto no WhatsApp);
+  // sem slug, cai para o resumo do dia para o botão nunca ficar vazio.
+  const shareValue = scaleLink || daySummary;
 
   const handleNewShift = useCallback(() => {
     // Cria no primeiro bloco do período visível.
@@ -148,10 +171,14 @@ export default function ScheduleView({
       <div className="fixed inset-x-0 bottom-[72px] z-10 px-4 pb-2 md:static md:z-auto md:px-0 md:pb-0">
         <div className="mx-auto flex max-w-md gap-2 md:mx-0 md:max-w-none md:justify-end md:gap-3">
           <CopyButton
-            value={daySummary}
+            value={shareValue}
             label="Compartilhar"
-            copiedLabel="Resumo copiado!"
-            ariaLabel="Copiar resumo do dia para compartilhar"
+            copiedLabel={scaleLink ? "Link da escala copiado!" : "Resumo copiado!"}
+            ariaLabel={
+              scaleLink
+                ? "Copiar link da escala pública"
+                : "Copiar resumo do dia para compartilhar"
+            }
             className="ef-btn ef-btn-secondary flex-1 md:flex-none"
           />
           <button
@@ -274,7 +301,7 @@ export default function ScheduleView({
 
                 {block.shifts.map((shift) => {
                   const selectedVolunteers = shift.volunteerIds
-                    .map((id) => volunteers.find((volunteer) => volunteer.id === id))
+                    .map((id) => volunteerById.get(id))
                     .filter((volunteer): volunteer is Volunteer => Boolean(volunteer));
                   const current = shift.id === activeShiftId;
                   const totalSlots = shift.vagas || 0;
@@ -394,9 +421,16 @@ export default function ScheduleView({
                           ))}
 
                           {!hasAssignments && (
-                            <div className="rounded-row bg-[var(--ef-tile)] px-3 py-2 text-sm font-medium text-[var(--ef-muted)]">
-                              {UNASSIGNED_LABEL}
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onAllocateVolunteers({ blockId: block.id, shiftId: shift.id, block, shift })
+                              }
+                              className="flex w-full items-center justify-center gap-2 rounded-row border border-dashed border-[var(--ef-border)] bg-[var(--ef-tile)] px-3 py-2 text-sm font-medium text-[var(--ef-muted)] transition-colors hover:border-[var(--ef-accent)] hover:text-[var(--ef-accent-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ef-focus)]"
+                            >
+                              <i className="fi fi-rr-user-add text-xs" aria-hidden="true" />
+                              Designar voluntário disponível
+                            </button>
                           )}
                         </div>
                       </div>

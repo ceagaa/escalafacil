@@ -26,18 +26,24 @@ export const responsibleContacts: Record<string, string> = decodeContacts({
   Eduardo: "ODM5ODgxOTc0NDE=",
 });
 
+/**
+ * Tema por dia da programação (congresso: sexta/sábado/domingo) e por
+ * "Dia do Evento" (assembleia, que usa o teal da marca). As cores vêm das
+ * variáveis `--ef-day-*` para ficarem legíveis nos temas claro e escuro;
+ * `soft`/`border` derivam da mesma cor via color-mix.
+ */
 export const dayTheme: Record<string, DayThemeEntry> = {
-  "Sexta-feira": { key: "sexta", color: "#D65A00", soft: "rgba(214, 90, 0, 0.10)", border: "rgba(214, 90, 0, 0.18)" },
-  Sábado: { key: "sabado", color: "#345C3F", soft: "rgba(52, 92, 63, 0.10)", border: "rgba(52, 92, 63, 0.18)" },
-  Domingo: { key: "domingo", color: "#0A5883", soft: "rgba(10, 88, 131, 0.10)", border: "rgba(10, 88, 131, 0.18)" },
+  "Sexta-feira": { key: "sexta", color: "var(--ef-day-sexta)", soft: "color-mix(in srgb, var(--ef-day-sexta) 14%, transparent)", border: "color-mix(in srgb, var(--ef-day-sexta) 32%, transparent)" },
+  Sábado: { key: "sabado", color: "var(--ef-day-sabado)", soft: "color-mix(in srgb, var(--ef-day-sabado) 14%, transparent)", border: "color-mix(in srgb, var(--ef-day-sabado) 32%, transparent)" },
+  Domingo: { key: "domingo", color: "var(--ef-day-domingo)", soft: "color-mix(in srgb, var(--ef-day-domingo) 14%, transparent)", border: "color-mix(in srgb, var(--ef-day-domingo) 32%, transparent)" },
   "Dia do Evento": { key: "evento", color: "var(--ef-accent-strong)", soft: "var(--ef-accent-soft)", border: "rgba(164, 61, 59, 0.35)" },
   segunda: { key: "segunda", color: "var(--ef-accent-strong)", soft: "var(--ef-accent-soft)", border: "rgba(164, 61, 59, 0.35)" },
   terça: { key: "terca", color: "var(--ef-accent-strong)", soft: "var(--ef-accent-soft)", border: "rgba(164, 61, 59, 0.35)" },
   quarta: { key: "quarta", color: "var(--ef-accent-strong)", soft: "var(--ef-accent-soft)", border: "rgba(164, 61, 59, 0.35)" },
   quinta: { key: "quinta", color: "var(--ef-accent-strong)", soft: "var(--ef-accent-soft)", border: "rgba(164, 61, 59, 0.35)" },
-  sexta: { key: "sexta2", color: "#D65A00", soft: "rgba(214, 90, 0, 0.10)", border: "rgba(214, 90, 0, 0.18)" },
-  sábado: { key: "sabado2", color: "#345C3F", soft: "rgba(52, 92, 63, 0.10)", border: "rgba(52, 92, 63, 0.18)" },
-  domingo: { key: "domingo2", color: "#0A5883", soft: "rgba(10, 88, 131, 0.10)", border: "rgba(10, 88, 131, 0.18)" },
+  sexta: { key: "sexta2", color: "var(--ef-day-sexta)", soft: "color-mix(in srgb, var(--ef-day-sexta) 14%, transparent)", border: "color-mix(in srgb, var(--ef-day-sexta) 32%, transparent)" },
+  sábado: { key: "sabado2", color: "var(--ef-day-sabado)", soft: "color-mix(in srgb, var(--ef-day-sabado) 14%, transparent)", border: "color-mix(in srgb, var(--ef-day-sabado) 32%, transparent)" },
+  domingo: { key: "domingo2", color: "var(--ef-day-domingo)", soft: "color-mix(in srgb, var(--ef-day-domingo) 14%, transparent)", border: "color-mix(in srgb, var(--ef-day-domingo) 32%, transparent)" },
 };
 
 export const UNASSIGNED_LABEL = "Aguardando escala";

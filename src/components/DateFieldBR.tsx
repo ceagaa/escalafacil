@@ -73,7 +73,7 @@ export default function DateFieldBR({ label, value, onChange, disabled }: DateFi
           type="button"
           onClick={openPicker}
           disabled={disabled}
-          className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--ef-muted)] transition hover:bg-[var(--ef-hover)] hover:text-[var(--ef-text-2)] disabled:opacity-50"
+          className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-row text-[var(--ef-muted)] transition hover:bg-[var(--ef-hover)] hover:text-[var(--ef-text-2)] disabled:opacity-50"
           aria-label="Abrir calendário"
         >
           <i className="fi fi-rr-calendar text-base" />

@@ -1,19 +1,5 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 
-interface CardProps {
-  children?: ReactNode;
-  className?: string;
-}
-
-/** Card base: superfície em cinza suave, sem borda, raio 20px. */
-export function Card({ children, className = "" }: CardProps) {
-  return (
-    <div className={`ap-card ef-card ${className || "p-5"}`}>
-      {children}
-    </div>
-  );
-}
-
 type ButtonVariant = "primary" | "outline" | "danger" | "dark" | "ghost";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -120,30 +106,6 @@ export function Field({ label, value, onChange, required = false, placeholder = 
         required={required}
         className="ef-input"
       />
-    </label>
-  );
-}
-
-interface SelectProps {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: string[];
-}
-
-export function Select({ label, value, onChange, options }: SelectProps) {
-  return (
-    <label className="block">
-      <span className="ef-label">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="ef-select"
-      >
-        {options.map((option) => (
-          <option key={option}>{option}</option>
-        ))}
-      </select>
     </label>
   );
 }

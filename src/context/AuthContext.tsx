@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from "react";
 import { apiGet, apiRequest, ApiError, type AuthUser } from "../services/api";
 import { useEvent } from "./EventContext";
 import type { DepartmentMembership, Profile } from "../types";
@@ -254,7 +254,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [eventoId, eventLoading, fetchDepartments, reconcileActiveDepartment]);
 
-  async function login(email: string, password: string) {
+  const login = useCallback(async (email: string, password: string) => {
     const body = await apiRequest<{ user: AuthUser }>("/auth/login", {
       method: "POST",
       body: { email, password },
@@ -263,13 +263,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(body.user);
     await loadUserData(body.user);
     return body;
-  }
+  }, [loadUserData]);
 
   /**
    * Cria a conta e já inicia a sessão (o Worker faz signup + login num passo).
    * Devolve `{ session }` — o Login usa isso para navegar direto ao app.
    */
-  async function signUp(email: string, password: string, name: string) {
+  const signUp = useCallback(async (email: string, password: string, name: string) => {
     const body = await apiRequest<{ user: AuthUser }>("/auth/signup", {
       method: "POST",
       body: { email, password, name },
@@ -278,17 +278,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(body.user);
     await loadUserData(body.user);
     return { session: { user: body.user } };
-  }
+  }, [loadUserData]);
 
-  async function resetPassword(email: string): Promise<void> {
+  const resetPassword = useCallback(async (email: string): Promise<void> => {
     await apiRequest("/auth/password/forgot", {
       method: "POST",
       body: { email },
       skipRefresh: true,
     });
-  }
+  }, []);
 
-  async function logout(): Promise<void> {
+  const logout = useCallback(async (): Promise<void> => {
     try {
       await apiRequest("/auth/logout", { method: "POST", skipRefresh: true });
     } catch (error) {
@@ -298,31 +298,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     clearUserData();
     deptRestoredRef.current = false;
-  }
+  }, [clearUserData]);
 
-  function selectDepartment(dept: DepartmentMembership | null): void {
+  const selectDepartment = useCallback((dept: DepartmentMembership | null): void => {
     setActiveDepartment(dept);
     storeDeptId(dept?.department?.id || dept?.id || null);
-  }
+  }, []);
 
   const isSuperAdmin = profile?.is_super_admin === true;
 
-  const value: AuthContextValue = {
-    user,
-    profile,
-    departments,
-    activeDepartment,
-    loading,
-    isSuperAdmin,
-    login,
-    signUp,
-    resetPassword,
-    logout,
-    selectDepartment,
-    refreshSession,
-    refreshDepartments,
-    fetchCoordinatedDepartmentIds,
-  };
+  // `value` memoizado: consumidores só re-renderizam quando o estado da sessão
+  // muda (antes, cada render do provider criava um objeto novo).
+  const value: AuthContextValue = useMemo(
+    () => ({
+      user,
+      profile,
+      departments,
+      activeDepartment,
+      loading,
+      isSuperAdmin,
+      login,
+      signUp,
+      resetPassword,
+      logout,
+      selectDepartment,
+      refreshSession,
+      refreshDepartments,
+      fetchCoordinatedDepartmentIds,
+    }),
+    [
+      user,
+      profile,
+      departments,
+      activeDepartment,
+      loading,
+      isSuperAdmin,
+      login,
+      signUp,
+      resetPassword,
+      logout,
+      selectDepartment,
+      refreshSession,
+      refreshDepartments,
+      fetchCoordinatedDepartmentIds,
+    ]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

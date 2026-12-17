@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { apiGet } from "../services/api";
 import type { Evento } from "../types";
 
@@ -92,14 +92,18 @@ export function EventProvider({ children }: { children: ReactNode }) {
 
   const eventoId = activeEvent?.id || null;
 
-  const value: EventContextValue = {
-    activeEvent,
-    eventoId,
-    eventLoading,
-    selectEvent,
-    clearEvent,
-    setEventLoading,
-  };
+  // Memoizado para o provider não criar objeto novo a cada render.
+  const value: EventContextValue = useMemo(
+    () => ({
+      activeEvent,
+      eventoId,
+      eventLoading,
+      selectEvent,
+      clearEvent,
+      setEventLoading,
+    }),
+    [activeEvent, eventoId, eventLoading, selectEvent, clearEvent, setEventLoading]
+  );
 
   return <EventContext.Provider value={value}>{children}</EventContext.Provider>;
 }

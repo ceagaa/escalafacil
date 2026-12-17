@@ -363,4 +363,41 @@ describe("PublicEscala", () => {
     // Só o turno em curso é marcado — o outro segue sem o aviso.
     expect(screen.getAllByText("AGORA")).toHaveLength(1);
   });
+
+  it("congresso: sexta, sábado e domingo ganam cores distintas no título", async () => {
+    configure({
+      department: { id: "d-1", name: "Congresso" },
+      blocks: [
+        { id: "c-sex", day: "Sexta-feira", period: "Manhã", responsible: null, accent: null, department_id: "d-1" },
+        { id: "c-sab", day: "Sábado", period: "Manhã", responsible: null, accent: null, department_id: "d-1" },
+        { id: "c-dom", day: "Domingo", period: "Manhã", responsible: null, accent: null, department_id: "d-1" },
+      ],
+      shiftRows: [
+        { id: "c-s-1", block_id: "c-sex", start_time: "8:00", end_time: "9:30", department_id: "d-1" },
+        { id: "c-s-2", block_id: "c-sab", start_time: "8:00", end_time: "9:30", department_id: "d-1" },
+        { id: "c-s-3", block_id: "c-dom", start_time: "8:00", end_time: "9:30", department_id: "d-1" },
+      ],
+      assignments: [],
+    });
+
+    renderAt("congresso");
+
+    await waitFor(() => {
+      expect(screen.getByText("Domingo")).toBeDefined();
+    });
+
+    const corDe = (dia: string) =>
+      (screen.getByText(dia).closest("h2") as HTMLElement).style.color;
+
+    const sexta = corDe("Sexta-feira");
+    const sabado = corDe("Sábado");
+    const domingo = corDe("Domingo");
+
+    // Cada dia aponta para a sua variável de cor (o jsdom não resolve var(),
+    // mas garante que os três títulos usam tokens diferentes).
+    expect(sexta).toBe("var(--ef-day-sexta)");
+    expect(sabado).toBe("var(--ef-day-sabado)");
+    expect(domingo).toBe("var(--ef-day-domingo)");
+    expect(new Set([sexta, sabado, domingo]).size).toBe(3);
+  });
 });

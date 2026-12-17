@@ -45,8 +45,8 @@ function pickTime(label: string, hour: string, minute: string) {
   const dialog = screen.getByRole("dialog", { name: `Seletor de horário — ${label}` });
   const hours = within(dialog).getByRole("listbox", { name: "Hora" });
   const minutes = within(dialog).getByRole("listbox", { name: "Minuto" });
-  fireEvent.click(within(hours).getByRole("option", { name: hour, exact: true }));
-  fireEvent.click(within(minutes).getByRole("option", { name: minute, exact: true }));
+  fireEvent.click(within(hours).getByRole("option", { name: hour }));
+  fireEvent.click(within(minutes).getByRole("option", { name: minute }));
   // A escolha já foi aplicada; Esc fecha só o seletor (não o modal).
   fireEvent.keyDown(screen.getByLabelText(label), { key: "Escape" });
 }
@@ -262,8 +262,8 @@ describe("ShiftEditorModal", () => {
     expect(dialog.textContent).not.toMatch(/AM|PM/i);
     // Sem botão de OK: a escolha é aplicada assim que hora + minuto estão marcados.
     expect(within(dialog).queryByRole("button", { name: "OK" })).toBeNull();
-    fireEvent.click(within(hours).getByRole("option", { name: "7", exact: true }));
-    fireEvent.click(within(minutes).getByRole("option", { name: "40", exact: true }));
+    fireEvent.click(within(hours).getByRole("option", { name: "7" }));
+    fireEvent.click(within(minutes).getByRole("option", { name: "40" }));
     expect(screen.getByLabelText("Início")).toHaveTextContent("7:40");
     expect(screen.getByLabelText("Início")).toHaveAttribute("aria-expanded", "true");
   });

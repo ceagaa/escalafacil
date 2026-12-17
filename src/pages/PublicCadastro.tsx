@@ -226,9 +226,12 @@ export default function PublicCadastro() {
           </div>
           <h1 className="ef-h2 mt-4">Cadastro recebido!</h1>
           <p className="mt-3 text-sm leading-relaxed text-[var(--ef-text-2)]">
-            A coordenação do departamento{" "}
+            <span className="font-semibold text-[var(--ef-text)]">
+              {capitalizeFirst(sanitizeInput(name))}
+            </span>
+            , a coordenação do departamento{" "}
             <span className="font-semibold text-[var(--ef-text)]">{department.name}</span>{" "}
-            entrará em contato via WhatsApp.
+            agradece sua ajuda valiosa! Em breve você receberá sua escala para o dia.
           </p>
         </div>
       </div>

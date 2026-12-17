@@ -578,9 +578,9 @@ export default function EventSelector() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="group mt-4 flex w-full flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-[var(--ef-border)] bg-transparent p-6 text-center transition hover:border-[var(--ef-accent)] hover:bg-[var(--ef-accent-soft)]"
+            className="group mt-4 flex w-full flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-[var(--ef-border)] bg-transparent p-6 text-center transition hover:border-[var(--ef-accent)] hover:bg-[var(--ef-accent-soft)]"
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--ef-hover)] transition group-hover:bg-[var(--ef-accent-soft)]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-tile bg-[var(--ef-hover)] transition group-hover:bg-[var(--ef-accent-soft)]">
               <i className="fi fi-rr-plus text-xl text-[var(--ef-faint)] transition group-hover:text-[var(--ef-accent-strong)]" />
             </div>
             <p className="mt-2 text-sm font-semibold text-[var(--ef-text-2)] transition group-hover:text-[var(--ef-text)]">Novo Evento</p>

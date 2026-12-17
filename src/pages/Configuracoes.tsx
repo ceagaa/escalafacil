@@ -14,7 +14,7 @@ import ShareActions from "../components/ShareActions";
 import { useTheme } from "../hooks/useTheme";
 import { THEME_OPTIONS } from "./Aparencia";
 
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.3.2";
 
 type SettingsPanel = "about" | "link" | "team" | "revoke" | null;
 

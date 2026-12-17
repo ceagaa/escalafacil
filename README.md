@@ -1,5 +1,7 @@
 # EscalaFácil
 
+> **Versão 1.3.2** — última atualização: 16/12/2026
+
 App para gerenciar escala de voluntários dos departamentos.
 
 ## O que faz

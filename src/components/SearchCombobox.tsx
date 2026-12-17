@@ -270,7 +270,7 @@ export default function SearchCombobox({
               aria-selected={option.value === value}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => commit(option)}
-              className={`cursor-pointer rounded-[10px] px-4 py-3 text-base transition ${
+              className={`cursor-pointer rounded-row px-4 py-3 text-base transition ${
                 index === highlightIndex
                   ? "bg-[var(--ef-accent-soft)] text-[var(--ef-text)]"
                   : "bg-transparent text-[var(--ef-text-2)] hover:bg-[var(--ef-hover)]"

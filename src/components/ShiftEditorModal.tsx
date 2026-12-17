@@ -162,13 +162,18 @@ export default function ShiftEditorModal({
   const assistantOptions = responsibleOptions.filter((option) => option.kind === "assistente");
   const responsibleKnown = responsibleOptions.some((option) => option.name === responsible);
 
-  const sortedVolunteers = [...volunteers].sort((a, b) => {
-    const aAvailable = slotId && parseAvailability(a.availability).includes(slotId) ? 1 : 0;
-    const bAvailable = slotId && parseAvailability(b.availability).includes(slotId) ? 1 : 0;
-    return bAvailable - aAvailable;
-  });
+  // Memoizado: `parseAvailability` faz JSON.parse — rodava a cada render e,
+  // no sort, 2× por comparação.
+  const sortedVolunteers = useMemo(() => {
+    if (!slotId) return [...volunteers];
+    return [...volunteers].sort((a, b) => {
+      const aAvailable = parseAvailability(a.availability).includes(slotId) ? 1 : 0;
+      const bAvailable = parseAvailability(b.availability).includes(slotId) ? 1 : 0;
+      return bAvailable - aAvailable;
+    });
+  }, [volunteers, slotId]);
 
-  const conflictingVolunteers = (() => {
+  const conflictingVolunteers = useMemo(() => {
     if (manualMode || !currentBlock || !currentShift) return [] as Volunteer[];
     const conflictingIds = new Set(
       schedule
@@ -181,7 +186,7 @@ export default function ShiftEditorModal({
     return volunteers.filter(
       (volunteer) => selectedIds.includes(volunteer.id) && conflictingIds.has(String(volunteer.id))
     );
-  })();
+  }, [manualMode, currentBlock, currentShift, schedule, volunteers, selectedIds]);
 
   function toggleVolunteer(id: string) {
     setSelectedIds((current) =>

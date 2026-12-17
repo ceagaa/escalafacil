@@ -54,6 +54,11 @@
   --ef-ok-soft: rgba(16, 185, 129, 0.14);
   --ef-ok-ink: #047857;
 
+  /* cores por dia da programação (congresso) — legíveis em fundo claro */
+  --ef-day-sexta: #b45309; /* âmbar */
+  --ef-day-sabado: #15803d; /* verde */
+  --ef-day-domingo: #1d4ed8; /* azul */
+
   /* raios */
   --ef-r-sm: 10px;
   --ef-r-card: 20px;
@@ -129,6 +134,11 @@ html[data-theme="dark"] {
   --ef-warn-ink: #fde68a;
   --ef-ok-soft: #064e3b;
   --ef-ok-ink: #a7f3d0;
+
+  /* cores por dia da programação (congresso) — versões claras p/ fundo escuro */
+  --ef-day-sexta: #f97316; /* laranja */
+  --ef-day-sabado: #4ade80; /* verde */
+  --ef-day-domingo: #60a5fa; /* azul */
 
   /* sombras */
   --ef-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -941,15 +951,6 @@ html[data-theme="dark"] .brand-logo-dark {
 /* --- visão de escala (timeline de turnos) --- */
 .ap-schedule-view {
   width: 100% !important;
-}
-
-.ap-stat-card {
-  position: relative;
-}
-
-.ap-stat-icon {
-  margin-top: -18px;
-  margin-right: -18px;
 }
 
 /* --- mobile --- */

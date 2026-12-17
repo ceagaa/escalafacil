@@ -59,12 +59,3 @@ export function mapRow<T = Record<string, unknown>>(row: Record<string, unknown>
 export function mapRows<T = Record<string, unknown>>(rows: Record<string, unknown>[]): T[] {
   return rows.map((row) => mapRow<T>(row)) as T[];
 }
-
-/** Monta uma lista de IDs segura para cláusula `IN (...)`. */
-export function parseIdList(value: string | null | undefined): string[] {
-  if (!value) return [];
-  return value
-    .split(",")
-    .map((id) => id.trim())
-    .filter((id) => id.length > 0 && id.length <= 64);
-}

@@ -92,7 +92,7 @@ describe("Configuracoes", () => {
     fireEvent.click(screen.getByRole("button", { name: /Sobre o aplicativo/ }));
     const dialog = screen.getByRole("dialog", { name: "Sobre o aplicativo" });
     expect(within(dialog).getByText("Versão do aplicativo")).toBeDefined();
-    expect(within(dialog).getByText("1.3.0")).toBeDefined();
+    expect(within(dialog).getByText("1.3.2")).toBeDefined();
 
     const policyLink = screen.getByRole("link", { name: /Política de Privacidade/ });
     expect(policyLink.getAttribute("href")).toBe("/politica-de-privacidade");

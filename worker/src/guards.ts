@@ -26,18 +26,6 @@
  * regras granulares originais.
  */
 import { ApiError } from "./http";
-import type { AuthUser } from "./env";
-
-export interface GuardsDeps {
-  DB: D1Database;
-  user: AuthUser;
-}
-
-/** Exige sessão autenticada — lança 401. */
-export function requireUser(user: AuthUser | null): AuthUser {
-  if (!user) throw new ApiError("Não autenticado.", 401);
-  return user;
-}
 
 /**
  * É membro do departamento? (qualquer papel, qualquer evento)

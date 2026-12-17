@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { apiGet, ApiError } from "../services/api";
-import { formatEventoNome, isShiftHappeningNow, sortScheduleBlocks, sortShifts } from "../utils/helpers";
+import { formatEventoNome, dayTheme, isShiftHappeningNow, sortScheduleBlocks, sortShifts } from "../utils/helpers";
 import { eventDayDateLabel, weekdayNameFromIso } from "../utils/date";
 import { LiveNowBadge } from "../components/UI";
 import type { DepartmentRef, Evento } from "../types";
@@ -280,13 +280,15 @@ export default function PublicEscala() {
             day === "Dia do Evento" ? weekdayNameFromIso(evento?.data_evento) || day : day;
           const dateLabel = eventDayDateLabel(day, evento?.data_evento);
           const dayHasShifts = blocks.some((block) => block.shifts.length > 0);
+          // Congresso: sexta/sábado/domingo ganam cada um a sua cor (tema do dia).
+          const theme = dayTheme[day] || dayTheme["Dia do Evento"];
 
           if (!dayHasShifts) {
             // Dia ainda sem nenhuma designação publicada.
             return (
               <section key={day} className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-display text-title-md text-success">
+                  <h2 className="font-display text-title-md" style={{ color: theme.color }}>
                     {dayLabel}
                     {dateLabel && <span> · {dateLabel}</span>}
                   </h2>
@@ -309,7 +311,7 @@ export default function PublicEscala() {
                   <div key={block.id} className="flex flex-col gap-3">
                     {blockIndex === 0 ? (
                       <div className="flex items-center justify-between gap-2">
-                        <h2 className="font-display text-title-md text-[var(--ef-accent-strong)]">
+                        <h2 className="font-display text-title-md" style={{ color: theme.color }}>
                           {dayLabel}
                           {dateLabel && <span> · {dateLabel}</span>}
                         </h2>
@@ -353,8 +355,8 @@ export default function PublicEscala() {
                             <div className="flex items-center gap-2">
                               {live && (
                                 <LiveNowBadge
-                                  color="var(--ef-accent-strong)"
-                                  backgroundColor="var(--ef-accent-soft)"
+                                  color={theme.color}
+                                  backgroundColor={theme.soft}
                                 />
                               )}
                               {shift.description && (

@@ -172,6 +172,7 @@ function AppLayout() {
 
   const departmentId = activeDepartment?.department?.id || activeDepartment?.id || null;
   const departmentName = activeDepartment?.department?.name || "";
+  const departmentSlug = activeDepartment?.department?.slug || "";
   const isCoordinator = activeDepartment?.role === "coordenador";
   const hasDepartment = Boolean(departmentId);
 
@@ -229,7 +230,7 @@ function AppLayout() {
       }
     }
     loadRemoteData();
-  }, [isOnline, hasLoadedRemoteData, departmentId, eventoId, setSchedule, setVolunteers]);
+  }, [isOnline, hasLoadedRemoteData, departmentId, eventoId, activeEvent?.tipo, setSchedule, setVolunteers]);
 
   useEffect(() => {
     const snapshot = buildOfflineSnapshot(schedule, volunteers);
@@ -679,7 +680,7 @@ function AppLayout() {
               <Route path="/meus-departamentos" element={<MeusDepartamentos />} />
               {hasDepartment && (
                 <>
-                  <Route path="/programacao" element={<Programacao activeDay={activeDay} setActiveDay={setActiveDay} dayCards={dayCards} volunteers={volunteers} now={now} onEditShift={handleEditShift} onCreateShift={handleCreateShift} onDeleteShift={handleDeleteShift} onAllocateVolunteers={handleOpenAllocate} departmentName={departmentName} eventType={activeEvent?.tipo} dataEvento={activeEvent?.data_evento} />} />
+                  <Route path="/programacao" element={<Programacao activeDay={activeDay} setActiveDay={setActiveDay} dayCards={dayCards} volunteers={volunteers} now={now} onEditShift={handleEditShift} onCreateShift={handleCreateShift} onDeleteShift={handleDeleteShift} onAllocateVolunteers={handleOpenAllocate} departmentName={departmentName} departmentSlug={departmentSlug} eventType={activeEvent?.tipo} dataEvento={activeEvent?.data_evento} />} />
                   <Route path="/voluntarios" element={<Voluntarios volunteers={volunteers} volunteerForm={volunteerForm} setVolunteerForm={setVolunteerForm} onSave={saveVolunteer} onEdit={(v) => setVolunteerForm({ id: v.id, name: capitalizeFirst(v.name), congregation: capitalizeFirst(v.congregation || ""), phone: v.phone || "" })} onDelete={removeVolunteer} onApprove={approveVolunteer} onReject={rejectVolunteer} departmentName={departmentName} />} />
                   <Route path="/configuracoes" element={<Configuracoes />} />
                   <Route path="/configuracoes/aparencia" element={<Aparencia />} />

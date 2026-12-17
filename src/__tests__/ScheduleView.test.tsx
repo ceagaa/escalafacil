@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import ScheduleView from "../components/ScheduleView";
 
 const emptyBlock = {
@@ -81,6 +81,76 @@ describe("ScheduleView — criação de turnos", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Nova escala/ }));
     expect(props.onCreateShift).toHaveBeenCalledWith("b-manha");
+  });
+});
+
+describe("ScheduleView — designação de voluntário", () => {
+  it("turno sem escalados mostra o botão discreto e ele abre a alocação", () => {
+    const props = baseProps([
+      { ...filledBlock, shifts: [{ ...filledBlock.shifts[0], vagas: 2 }] },
+    ]);
+    render(<ScheduleView {...props} />);
+
+    const botao = screen.getByRole("button", { name: "Designar voluntário disponível" });
+    // Discreto: o texto de alerta antigo não existe mais nesta linha.
+    expect(screen.queryByText("Aguardando escala")).toBeNull();
+
+    fireEvent.click(botao);
+    expect(props.onAllocateVolunteers).toHaveBeenCalledTimes(1);
+    expect(props.onAllocateVolunteers).toHaveBeenCalledWith(
+      expect.objectContaining({ blockId: "b-tarde", shiftId: "s-1" })
+    );
+  });
+
+  it("não mostra o botão quando o turno já tem alguém escalado", () => {
+    const comEscala = {
+      ...filledBlock,
+      shifts: [{ ...filledBlock.shifts[0], volunteerIds: ["v-1"] }],
+    };
+    render(
+      <ScheduleView
+        {...baseProps([comEscala])}
+        volunteers={[{ id: "v-1", name: "Maria", phone: "", congregation: "", active: true } as any]}
+      />
+    );
+
+    expect(screen.queryByRole("button", { name: "Designar voluntário disponível" })).toBeNull();
+    expect(screen.getByText("Maria")).toBeDefined();
+  });
+});
+
+describe("ScheduleView — compartilhar", () => {
+  it("'Compartilhar' copia apenas o link público da escala (para colar no WhatsApp)", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window.navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const props = baseProps([filledBlock]);
+    render(<ScheduleView {...props} departmentSlug="indicadores" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Copiar link da escala pública" }));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    // Só o link — sem o resumo junto.
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/indicadores/escala`);
+    expect(screen.getByText("Link da escala copiado!")).toBeDefined();
+  });
+
+  it("sem slug do departamento, copia só o resumo (botão nunca fica vazio)", () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window.navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(<ScheduleView {...baseProps([filledBlock])} />);
+
+    const botao = screen.getByRole("button", { name: "Copiar resumo do dia para compartilhar" });
+    expect(botao).not.toBeDisabled();
+    fireEvent.click(botao);
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("*Escala Sexta-feira*"));
   });
 });
 

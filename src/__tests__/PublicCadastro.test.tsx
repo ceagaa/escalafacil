@@ -173,6 +173,11 @@ describe("PublicCadastro", () => {
       });
       expect(screen.getByText("Cadastro recebido!")).toBeDefined();
       expect(screen.getByText(/Indicadores/)).toBeDefined();
+      // Mensagem personalizada com o nome do voluntário.
+      expect(screen.getByText("João Silva")).toBeDefined();
+      expect(
+        screen.getByText(/agradece sua ajuda valiosa! Em breve você receberá sua escala para o dia\./)
+      ).toBeDefined();
     });
   });
 

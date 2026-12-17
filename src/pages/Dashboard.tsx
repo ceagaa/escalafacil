@@ -7,6 +7,7 @@ import {
   createDepartment,
   claimDepartmentForEvento,
   getEventoDepartmentOwner,
+  linkUserAsCoordinator,
 } from "../services/departmentService";
 import { linkDepartmentToEvento } from "../services/eventService";
 import { formatEventoNome, formatEventoDate } from "../utils/helpers";
@@ -533,7 +534,6 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
       if (eventoId) {
         await claimDepartmentForEvento(target.id, eventoId, user.id);
       } else {
-        const { linkUserAsCoordinator } = await import("../services/departmentService");
         await linkUserAsCoordinator(target.id, user.id, null);
       }
 
@@ -578,7 +578,6 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
         }
         await claimDepartmentForEvento(department.id, eventoId, user.id);
       } else {
-        const { linkUserAsCoordinator } = await import("../services/departmentService");
         await linkUserAsCoordinator(department.id, user.id, null);
       }
       const depts = await refreshSession();
@@ -627,9 +626,9 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
 
         {loading ? (
           <div className="grid gap-4 md:grid-cols-3">
-            <Skeleton className="h-40 rounded-2xl" />
-            <Skeleton className="h-40 rounded-2xl" />
-            <Skeleton className="h-40 rounded-2xl" />
+            <Skeleton className="h-40 rounded-card" />
+            <Skeleton className="h-40 rounded-card" />
+            <Skeleton className="h-40 rounded-card" />
           </div>
         ) : (
           <div className="space-y-8">
@@ -665,9 +664,9 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
                 <button
                   type="button"
                   onClick={() => { setShowNewDeptModal(true); setNewDeptName(""); }}
-                  className="group flex flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-[var(--ef-border)] bg-transparent p-6 text-left transition hover:border-[var(--ef-accent)] hover:bg-[var(--ef-accent-soft)]"
+                  className="group flex flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-[var(--ef-border)] bg-transparent p-6 text-left transition hover:border-[var(--ef-accent)] hover:bg-[var(--ef-accent-soft)]"
                 >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--ef-hover)] transition group-hover:bg-[var(--ef-accent-soft)]">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-tile bg-[var(--ef-hover)] transition group-hover:bg-[var(--ef-accent-soft)]">
                     <i className="fi fi-rr-plus text-xl text-[var(--ef-faint)] transition group-hover:text-[var(--ef-accent-strong)]" />
                   </div>
                   <p className="mt-2 text-sm font-semibold text-[var(--ef-text-2)] transition group-hover:text-[var(--ef-text)]">Novo Departamento</p>

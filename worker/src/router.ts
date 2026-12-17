@@ -21,7 +21,7 @@ function compile(pattern: string): string[] {
   return pattern.split("/").filter(Boolean);
 }
 
-export function route(method: string, pattern: string, handler: Handler): void {
+function route(method: string, pattern: string, handler: Handler): void {
   routes.push({ method: method.toUpperCase(), pattern, segments: compile(pattern), handler });
 }
 
