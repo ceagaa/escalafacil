@@ -4,9 +4,11 @@ interface EmptyStateProps {
   description?: string;
   action?: string;
   onAction?: () => void;
+  /** Classes extra do botão de ação (padrão: ef-btn primary). */
+  actionClassName?: string;
 }
 
-export default function EmptyState({ icon = "fi fi-rr-folder-open", title, description, action, onAction }: EmptyStateProps) {
+export default function EmptyState({ icon = "fi fi-rr-folder-open", title, description, action, onAction, actionClassName }: EmptyStateProps) {
   return (
     <div className="ef-empty">
       <div className="ef-empty-icon">
@@ -17,7 +19,11 @@ export default function EmptyState({ icon = "fi fi-rr-folder-open", title, descr
         <p className="mt-1 max-w-sm text-sm text-[var(--ef-muted)]">{description}</p>
       )}
       {action && onAction && (
-        <button type="button" onClick={onAction} className="ef-btn ef-btn-primary mt-5">
+        <button
+          type="button"
+          onClick={onAction}
+          className={actionClassName || "ef-btn ef-btn-primary mt-5"}
+        >
           {action}
         </button>
       )}

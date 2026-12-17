@@ -22,7 +22,8 @@ beforeEach(() => {
 describe("VolunteersView", () => {
   it("renders the volunteer form and tabs", () => {
     render(<VolunteersView {...baseProps} />);
-    expect(screen.getByText("Novo voluntário")).toBeDefined();
+    expect(screen.getByText("Nenhum voluntário ainda")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Novo voluntário" })).toBeNull();
     expect(screen.getByRole("button", { name: /Ativos/ })).toBeDefined();
     expect(screen.getByRole("button", { name: /Fila de aprovação/ })).toBeDefined();
   });
@@ -186,19 +187,20 @@ describe("VolunteersView", () => {
     expect(screen.queryByText("Ana")).toBeNull();
   });
 
-  it("FAB Novo voluntário abre o modal de cadastro", () => {
+  it("botão 'Novo voluntário' no topo da lista abre o modal de cadastro", () => {
     render(
       <VolunteersView
         {...baseProps}
         volunteers={[{ id: "v-1", name: "Carlos", congregation: "Bancários", phone: "", active: true }]}
       />
+
     );
 
-    const fab = screen.getByRole("button", { name: "Novo voluntário" });
-    expect(fab.className).toContain("ef-btn-primary");
-    expect(fab.querySelector(".fi-rr-user-add")).not.toBeNull();
+    const botao = screen.getByRole("button", { name: "Novo voluntário" });
+    expect(botao.className).toContain("ef-btn-primary");
+    expect(botao.querySelector(".fi-rr-plus")).not.toBeNull();
 
-    fireEvent.click(fab);
+    fireEvent.click(botao);
     expect(screen.getByPlaceholderText("Nome completo")).toBeDefined();
   });
 
@@ -207,6 +209,9 @@ describe("VolunteersView", () => {
 
     expect(screen.getByText("Nenhum voluntário ainda")).toBeDefined();
     const botao = screen.getByRole("button", { name: "Clique aqui para cadastrar o primeiro" });
+    // Estilo tracejado igual ao "Clique aqui para criar o primeiro turno" da escala.
+    expect(botao.className).toContain("border-dashed");
+    expect(botao.className).toContain("rounded-card");
 
     fireEvent.click(botao);
     expect(screen.getByPlaceholderText("Nome completo")).toBeDefined();
@@ -221,6 +226,7 @@ describe("VolunteersView", () => {
     );
 
     expect(screen.queryByRole("button", { name: "Clique aqui para cadastrar o primeiro" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Novo voluntário" })).toBeDefined();
     expect(screen.getByText("Carlos")).toBeDefined();
   });
 });

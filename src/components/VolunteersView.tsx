@@ -240,7 +240,7 @@ export default function VolunteersView({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-36">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-20 md:pb-4">
       {/* Abas segmentadas com contagem (segmented control do design system) */}
       <div className="ef-tabs">
         <button
@@ -369,6 +369,18 @@ export default function VolunteersView({
         </div>
       )}
 
+      {/* Primeiro voluntário já cadastrado: atalho de cadastro no topo da lista */}
+      {activeVolunteers.length > 0 && (
+        <button
+          type="button"
+          onClick={openNewVolunteerModal}
+          className="ef-btn ef-btn-primary w-full"
+        >
+          <i className="fi fi-rr-plus" aria-hidden="true" />
+          Novo voluntário
+        </button>
+      )}
+
       {/* Lista */}
       {tab === "ativos" ? (
         filteredActive.length === 0 ? (
@@ -382,9 +394,10 @@ export default function VolunteersView({
             <EmptyState
               icon="fi fi-rr-user-add"
               title="Nenhum voluntário ainda"
-              description="Use o botão abaixo para cadastrar o primeiro."
+              description="Comece cadastrando o primeiro voluntário do departamento."
               action="Clique aqui para cadastrar o primeiro"
               onAction={openNewVolunteerModal}
+              actionClassName="mt-5 w-full rounded-card border border-dashed border-[var(--ef-border)] px-4 py-6 text-center text-sm text-[var(--ef-muted)] transition-colors hover:border-[var(--ef-accent)] hover:text-[var(--ef-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ef-focus)]"
             />
           )
         ) : (
@@ -521,18 +534,6 @@ export default function VolunteersView({
           </button>
         </div>
       )}
-
-      {/* FAB estendido — Novo voluntário (referência: fixed bottom-20) */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-20 z-30 mx-auto max-w-md px-4">
-        <button
-          type="button"
-          onClick={openNewVolunteerModal}
-          className="ef-btn ef-btn-primary pointer-events-auto w-full shadow-xl"
-        >
-          <i className="fi fi-rr-user-add" aria-hidden="true" />
-          Novo voluntário
-        </button>
-      </div>
 
       {isModalOpen && (
         <Modal
