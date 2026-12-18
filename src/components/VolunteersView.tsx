@@ -10,21 +10,18 @@ import type { Volunteer, VolunteerForm } from "../types";
 
 const PAGE_SIZE = 10;
 
-const PERIOD_ORDER = [
-  "sexta-manha",
-  "sexta-tarde",
-  "sabado-manha",
-  "sabado-tarde",
-  "domingo-manha",
-  "domingo-tarde",
-  "manha",
-  "tarde",
-];
-
 const EXTRA_PERIOD_LABELS: Record<string, string> = {
   manha: "Manhã",
   tarde: "Tarde",
 };
+
+/** Texto sem acento e em minúsculas — comparações de busca. */
+function normalizeSearch(text: string): string {
+  return String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
 
 function periodLabel(id: string): string {
   return AVAILABILITY_SLOT_LABELS[id] || EXTRA_PERIOD_LABELS[id] || id;
@@ -99,11 +96,9 @@ export default function VolunteersView({
   const [tab, setTab] = useState("ativos");
   const [justApproved, setJustApproved] = useState<string[]>([]);
   const [search, setSearch] = useState("");
-  const [congregationFilter, setCongregationFilter] = useState("all");
-  const [periodFilter, setPeriodFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
 
   // Saída padrão do modal: anima (120ms) e só então fecha/salva.
   const { closing, dismiss } = useModalDismiss();
@@ -111,51 +106,33 @@ export default function VolunteersView({
   const activeVolunteers = volunteers.filter((volunteer) => volunteer.active !== false);
   const pendingVolunteers = volunteers.filter((volunteer) => volunteer.active === false);
 
-  const congregationOptions = useMemo(() => {
+  // Sugestões de busca: nomes e congregações já cadastrados que casam com o
+  // que foi digitado (mesmo comportamento do SearchCombobox).
+  const suggestions = useMemo(() => {
+    const query = normalizeSearch(search);
+    if (!query) return [];
     const names = new Set<string>();
+    const congregations = new Set<string>();
     for (const volunteer of volunteers) {
-      const name = (volunteer.congregation || "").trim();
-      if (name) names.add(name);
+      const name = (volunteer.name || "").trim();
+      if (name && normalizeSearch(name).includes(query)) names.add(name);
+      const congregation = (volunteer.congregation || "").trim();
+      if (congregation && normalizeSearch(congregation).includes(query)) congregations.add(congregation);
     }
-    return [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  }, [volunteers]);
+    return [...names, ...congregations].slice(0, 8);
+  }, [volunteers, search]);
 
-  const periodOptions = useMemo(() => {
-    const ids = new Set<string>();
-    for (const volunteer of volunteers) {
-      for (const slot of parseAvailability(volunteer.availability)) ids.add(slot);
-    }
-    const rank = (id: string) => {
-      const index = PERIOD_ORDER.indexOf(id);
-      return index === -1 ? PERIOD_ORDER.length : index;
-    };
-    return [...ids]
-      .sort((a, b) => rank(a) - rank(b) || periodLabel(a).localeCompare(periodLabel(b), "pt-BR"))
-      .map((id) => ({ id, label: periodLabel(id) }));
-  }, [volunteers]);
+  const hasActiveFilters = search.trim() !== "";
 
-  const hasActiveFilters =
-    search.trim() !== "" || congregationFilter !== "all" || periodFilter !== "all";
-
-  const activeFilterCount =
-    (search.trim() !== "" ? 1 : 0) +
-    (congregationFilter !== "all" ? 1 : 0) +
-    (periodFilter !== "all" ? 1 : 0);
-
+  /** Busca por nome ou congregação, sem depender de acento ou caixa. */
   function filterVolunteers(list: Volunteer[]): Volunteer[] {
-    const q = search.trim().toLowerCase();
-    return list.filter((v) => {
-      if (congregationFilter !== "all" && (v.congregation || "").trim() !== congregationFilter) {
-        return false;
-      }
-      if (periodFilter !== "all" && !parseAvailability(v.availability).includes(periodFilter)) {
-        return false;
-      }
-      if (q && !v.name.toLowerCase().includes(q) && !(v.congregation || "").toLowerCase().includes(q)) {
-        return false;
-      }
-      return true;
-    });
+    const query = normalizeSearch(search.trim());
+    if (!query) return list;
+    return list.filter(
+      (volunteer) =>
+        normalizeSearch(volunteer.name).includes(query) ||
+        normalizeSearch(volunteer.congregation || "").includes(query)
+    );
   }
 
   const filteredActive = filterVolunteers(activeVolunteers);
@@ -173,8 +150,6 @@ export default function VolunteersView({
 
   function clearFilters() {
     setSearch("");
-    setCongregationFilter("all");
-    setPeriodFilter("all");
     setPage(1);
   }
 
@@ -240,7 +215,7 @@ export default function VolunteersView({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-20 md:pb-4">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-[calc(10rem_+_env(safe-area-inset-bottom))] md:pb-4">
       {/* Abas segmentadas com contagem (segmented control do design system) */}
       <div className="ef-tabs">
         <button
@@ -274,111 +249,66 @@ export default function VolunteersView({
         </button>
       </div>
 
-      {/* Busca + botão Filtros (linha compacta da referência) */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <label htmlFor="volunteer-search" className="sr-only">Buscar voluntário</label>
-          <i className="fi fi-rr-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[var(--ef-faint)]" aria-hidden="true" />
-          <input
-            id="volunteer-search"
-            type="search"
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            placeholder="Buscar por nome ou congregação..."
-            className="ef-input !pl-10"
-          />
-        </div>
+      {/* Busca com sugestões — nome ou congregação já cadastrados */}
+      <div className="relative">
+        <label htmlFor="volunteer-search" className="sr-only">Buscar voluntário</label>
+        <i className="fi fi-rr-search pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[var(--ef-faint)]" aria-hidden="true" />
+        <input
+          id="volunteer-search"
+          type="search"
+          role="combobox"
+          aria-expanded={suggestionsOpen && suggestions.length > 0}
+          aria-controls="volunteer-search-suggestions"
+          aria-autocomplete="list"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); setSuggestionsOpen(true); }}
+          onFocus={() => setSuggestionsOpen(true)}
+          onBlur={() => window.setTimeout(() => setSuggestionsOpen(false), 150)}
+          placeholder="Buscar por nome ou congregação..."
+          className="ef-input !pl-10"
+        />
 
-        <button
-          type="button"
-          onClick={() => setFiltersOpen((open) => !open)}
-          aria-expanded={filtersOpen}
-          className={`inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition ${
-            filtersOpen || activeFilterCount > 0
-              ? "border-[var(--ef-accent)] bg-[var(--ef-accent-soft)] text-[var(--ef-accent-strong)]"
-              : "border-[var(--ef-border)] bg-[var(--ef-tile)] text-[var(--ef-text)] hover:bg-[var(--ef-tile-high)]"
-          }`}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
+        {suggestionsOpen && suggestions.length > 0 && (
+          <ul
+            id="volunteer-search-suggestions"
+            role="listbox"
+            aria-label="Sugestões de busca"
+            className="ef-menu absolute left-0 right-0 top-full z-30 mt-1 max-h-60 overflow-auto !p-1"
           >
-            <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
-            <circle cx="15" cy="7" r="2.2" fill="currentColor" stroke="none" />
-            <circle cx="9" cy="17" r="2.2" fill="currentColor" stroke="none" />
-          </svg>
-          Filtros
-          {activeFilterCount > 0 && (
-            <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--ef-secondary-container)] px-1.5 text-[11px] font-semibold leading-none tabular-nums text-[var(--ef-on-secondary-container)]">
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
+            {suggestions.map((suggestion) => (
+              <li
+                key={suggestion}
+                role="option"
+                aria-selected={search === suggestion}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => { setSearch(suggestion); setPage(1); setSuggestionsOpen(false); }}
+                className={`cursor-pointer rounded-row px-4 py-3 text-base transition ${
+                  search === suggestion
+                    ? "bg-[var(--ef-accent-soft)] text-[var(--ef-text)]"
+                    : "text-[var(--ef-text-2)] hover:bg-[var(--ef-hover)]"
+                }`}
+              >
+                {suggestion}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      {/* Painel de filtros (revelado pelo botão Filtros) */}
-      {filtersOpen && (
-        <div className="flex flex-col gap-2 md:flex-row md:items-center">
-          <label htmlFor="volunteer-congregation" className="sr-only">Filtrar por congregação</label>
-          <select
-            id="volunteer-congregation"
-            value={congregationFilter}
-            onChange={(e) => { setCongregationFilter(e.target.value); setPage(1); }}
-            aria-label="Filtrar por congregação"
-            className="ef-select md:w-52"
-          >
-            <option value="all">Todas as congregações</option>
-            {congregationOptions.map((name) => (
-              <option key={name} value={name}>{name}</option>
-            ))}
-          </select>
-
-          {periodOptions.length > 0 && (
-            <>
-              <label htmlFor="volunteer-period" className="sr-only">Filtrar por período</label>
-              <select
-                id="volunteer-period"
-                value={periodFilter}
-                onChange={(e) => { setPeriodFilter(e.target.value); setPage(1); }}
-                aria-label="Filtrar por período"
-                className="ef-select md:w-52"
-              >
-                <option value="all">Todos os períodos</option>
-                {periodOptions.map((option) => (
-                  <option key={option.id} value={option.id}>{option.label}</option>
-                ))}
-              </select>
-            </>
-          )}
-
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="inline-flex w-fit items-center gap-1 text-xs font-semibold text-[var(--ef-accent-strong)] transition hover:underline"
-            >
-              <i className="fi fi-rr-cross-small text-xs" aria-hidden="true" />
-              Limpar filtros
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Primeiro voluntário já cadastrado: atalho de cadastro no topo da lista */}
+      {/* Primeiro voluntário já cadastrado: atalho de cadastro. No mobile ele
+          fica fixo acima do menu do rodapé, com largura total (mesma fórmula
+          da barra da Escala); no desktop volta para a linha do fluxo. */}
       {activeVolunteers.length > 0 && (
-        <button
-          type="button"
-          onClick={openNewVolunteerModal}
-          className="ef-btn ef-btn-primary w-full"
-        >
-          <i className="fi fi-rr-plus" aria-hidden="true" />
-          Novo voluntário
-        </button>
+        <div className="fixed inset-x-0 bottom-[calc(76px_+_env(safe-area-inset-bottom))] z-10 px-4 pb-2 md:static md:z-auto md:px-0 md:pb-0">
+          <button
+            type="button"
+            onClick={openNewVolunteerModal}
+            className="ef-btn ef-btn-primary w-full"
+          >
+            <i className="fi fi-rr-plus" aria-hidden="true" />
+            Novo voluntário
+          </button>
+        </div>
       )}
 
       {/* Lista */}
@@ -388,7 +318,10 @@ export default function VolunteersView({
             <EmptyState
               icon="fi fi-rr-search"
               title="Nenhum voluntário encontrado"
-              description="Tente ajustar a busca ou os filtros."
+              description="Tente ajustar a busca."
+              action="Limpar busca"
+              onAction={clearFilters}
+              actionClassName="mt-5 w-fit rounded-full border border-[var(--ef-border)] px-4 py-2 text-sm font-semibold text-[var(--ef-text-2)] transition-colors hover:border-[var(--ef-accent)] hover:text-[var(--ef-accent-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ef-focus)]"
             />
           ) : (
             <EmptyState
@@ -458,7 +391,7 @@ export default function VolunteersView({
         <EmptyState
           icon="fi fi-rr-user-add"
           title={hasActiveFilters ? "Nenhum cadastro encontrado" : "Nenhum cadastro aguardando aprovação"}
-          description={hasActiveFilters ? "Tente ajustar a busca ou os filtros." : "Quando voluntários se cadastrarem, eles aparecerão aqui."}
+          description={hasActiveFilters ? "Tente ajustar a busca." : "Quando voluntários se cadastrarem, eles aparecerão aqui."}
         />
       ) : (
         <ul className="flex flex-col gap-2">

@@ -14,7 +14,6 @@ import { formatEventoNome, formatEventoDate } from "../utils/helpers";
 import { capitalizeFirst } from "../utils/text";
 import ConfirmModal from "../components/ConfirmModal";
 import { useModalDismiss } from "../hooks/useModalDismiss";
-import ShareActions from "../components/ShareActions";
 import CopyButton from "../components/CopyButton";
 import { Skeleton, SkeletonStat } from "../components/Skeleton";
 import {
@@ -340,7 +339,6 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
   const departmentId = activeDepartment?.department?.id || activeDepartment?.id || null;
   const grouped = useMemo(() => groupDepartments(deptRecords, user?.id), [deptRecords, user?.id]);
   const departmentSlug = activeDepartment?.department?.slug || "";
-  const departmentName = activeDepartment?.department?.name || "";
 
   const activeDepartmentRef = useRef(activeDepartment);
   const userRef = useRef(user);
@@ -885,16 +883,18 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
                 <i className="fi fi-rr-user-add text-lg" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <h3 className="ef-h3">Convite para voluntários</h3>
+                <h3 className="ef-h3">Convide os voluntários</h3>
                 <p className="ef-meta mt-1">Envie o link para que os voluntários se cadastrem e informem sua disponibilidade.</p>
               </div>
             </div>
-            <ShareActions
-              url={signupLink}
-              message={`Link de cadastro de voluntários, ${departmentName}:`}
-              copyLabel="Copiar link"
-              shareLabel="link de cadastro"
-              variant="grid"
+            {/* Um único botão: copia o link de cadastro (sem botão do WhatsApp). */}
+            <CopyButton
+              value={signupLink}
+              label="Copiar link de cadastro"
+              copiedLabel="Link de cadastro copiado!"
+              ariaLabel="Copiar link de cadastro de voluntários"
+              className="ef-btn ef-btn-44 ef-btn-secondary w-full"
+              iconClass="fi fi-rr-link"
             />
           </article>
 
@@ -917,15 +917,14 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
                 className="ef-btn ef-btn-44 bg-[var(--ef-secondary-container)] text-[var(--ef-on-secondary-container)]"
                 iconClass="fi fi-rr-share"
               />
-              <a
-                href={scaleLink}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={() => navigate("/programacao")}
                 className="ef-btn ef-btn-44 ef-btn-secondary"
               >
-                <i className="fi fi-rr-arrow-up-right-from-square" aria-hidden="true" />
+                <i className="fi fi-rr-eye" aria-hidden="true" />
                 Visualizar escala
-              </a>
+              </button>
             </div>
           </article>
         </div>

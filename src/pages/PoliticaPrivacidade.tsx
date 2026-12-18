@@ -31,7 +31,7 @@ const SECTIONS: { title: string; body: string }[] = [
 
 /**
  * Política de Privacidade em página dedicada (rota pública), no lugar do
- * antigo modal. Acessível pelo login e pelas Configurações.
+ * antigo modal. Acessível pelo login e pelo menu da conta.
  */
 export default function PoliticaPrivacidade() {
   const navigate = useNavigate();

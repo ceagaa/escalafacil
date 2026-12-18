@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import UserMenu, { getUserInitials } from "../components/UserMenu";
 import { ThemeProvider } from "../context/ThemeContext";
 
@@ -7,30 +8,30 @@ vi.mock("../context/AuthContext", () => ({
   useAuth: vi.fn(),
 }));
 
-vi.mock("../services/api", () => ({
-  apiPut: vi.fn(),
-}));
-
 import { useAuth } from "../context/AuthContext";
-import { apiPut } from "../services/api";
 
 const user = { id: "u-1", email: "ana.silva@example.com", name: "Ana Silva" };
 const refreshSession = vi.fn().mockResolvedValue([]);
 
-function renderUserMenu(onLogout = vi.fn()) {
+function renderUserMenu(onLogout = vi.fn(), props: Record<string, unknown> = {}) {
   render(
-    <ThemeProvider>
-      <UserMenu user={user} onLogout={onLogout} />
-    </ThemeProvider>
+    <MemoryRouter>
+      <ThemeProvider>
+        <UserMenu user={user} onLogout={onLogout} {...props} />
+      </ThemeProvider>
+    </MemoryRouter>
   );
   return onLogout;
+}
+
+function openMenu() {
+  fireEvent.click(screen.getByRole("button", { name: "Abrir menu de Ana Silva" }));
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.removeItem("escalafacil_theme");
   (useAuth as any).mockReturnValue({ profile: { name: "Ana Silva" }, refreshSession });
-  (apiPut as any).mockResolvedValue({ id: "u-1" });
 });
 
 describe("getUserInitials", () => {
@@ -51,9 +52,9 @@ describe("UserMenu", () => {
     (expect(screen.getByRole("button", { name: "Abrir menu de Ana Silva" })) as any).toHaveTextContent("AS");
   });
 
-  it("abre o menu com Perfil, Tema e Sair", () => {
+  it("abre o menu com identidade, Perfil, Tema e Sair", () => {
     renderUserMenu();
-    fireEvent.click(screen.getByRole("button", { name: "Abrir menu de Ana Silva" }));
+    openMenu();
 
     (expect(screen.getByRole("menu", { name: "Menu do usuário" })) as any).toBeInTheDocument();
     (expect(screen.getByRole("menuitem", { name: /Perfil/ })) as any).toBeInTheDocument();
@@ -63,9 +64,77 @@ describe("UserMenu", () => {
     (expect(screen.getByText("ana.silva@example.com")) as any).toBeInTheDocument();
   });
 
+  it("leva Perfil, Sobre e Política para as páginas correspondentes", () => {
+    renderUserMenu();
+    openMenu();
+
+    expect(
+      (screen.getByRole("menuitem", { name: /Perfil/ }) as HTMLAnchorElement).getAttribute("href")
+    ).toBe("/conta/perfil");
+    expect(
+      (screen.getByRole("menuitem", { name: /Sobre o aplicativo/ }) as HTMLAnchorElement).getAttribute("href")
+    ).toBe("/conta/sobre");
+    expect(
+      (screen.getByRole("menuitem", { name: /Política de Privacidade/ }) as HTMLAnchorElement).getAttribute("href")
+    ).toBe("/politica-de-privacidade");
+  });
+
+  it("não oferece Aparência nem Link público da escala", () => {
+    renderUserMenu();
+    openMenu();
+
+    expect(screen.queryByRole("menuitem", { name: /Aparência/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /Link público da escala/ })).toBeNull();
+  });
+
+  it("oculta as opções de coordenação de quem não é coordenador", () => {
+    renderUserMenu();
+    openMenu();
+
+    expect(screen.queryByRole("menuitem", { name: /Equipe e permissões/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /Revogar acesso/ })).toBeNull();
+  });
+
+  it("mostra as opções de coordenação para o coordenador", () => {
+    (useAuth as any).mockReturnValue({
+      profile: { name: "Ana Silva" },
+      refreshSession,
+      activeDepartment: {
+        id: "dm-1",
+        role: "coordenador",
+        department: { id: "dept-1", name: "Indicadores", slug: "indicadores" },
+      },
+    });
+    renderUserMenu();
+    openMenu();
+
+    expect(
+      (screen.getByRole("menuitem", { name: /Equipe e permissões/ }) as HTMLAnchorElement).getAttribute("href")
+    ).toBe("/conta/equipe");
+    expect(
+      (screen.getByRole("menuitem", { name: /Revogar acesso/ }) as HTMLAnchorElement).getAttribute("href")
+    ).toBe("/conta/revogar");
+  });
+
+  it("Trocar evento executa a ação e fecha o menu", () => {
+    const onSwitchEvent = vi.fn();
+    renderUserMenu(vi.fn(), { onSwitchEvent });
+    openMenu();
+
+    fireEvent.click(screen.getByRole("menuitem", { name: /Trocar evento/ }));
+    expect(onSwitchEvent).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("oculta Trocar evento quando não há ação configurada", () => {
+    renderUserMenu();
+    openMenu();
+    expect(screen.queryByRole("menuitem", { name: /Trocar evento/ })).toBeNull();
+  });
+
   it("fecha com Escape", () => {
     renderUserMenu();
-    fireEvent.click(screen.getByRole("button", { name: "Abrir menu de Ana Silva" }));
+    openMenu();
     (expect(screen.getByRole("menu")) as any).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: "Escape" });
@@ -74,62 +143,88 @@ describe("UserMenu", () => {
 
   it("fecha ao clicar fora", () => {
     renderUserMenu();
-    fireEvent.click(screen.getByRole("button", { name: "Abrir menu de Ana Silva" }));
+    openMenu();
     fireEvent.mouseDown(document.body);
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("Sair chama onLogout e fecha o menu", () => {
     const onLogout = renderUserMenu();
-    fireEvent.click(screen.getByRole("button", { name: "Abrir menu de Ana Silva" }));
+    openMenu();
     fireEvent.click(screen.getByRole("menuitem", { name: /Sair/ }));
 
     expect(onLogout).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("Tema alterna a preferência e atualiza o rótulo", async () => {
+  it("Tema abre o submenu com as três opções e aplica a escolha", async () => {
     renderUserMenu();
-    fireEvent.click(screen.getByRole("button", { name: "Abrir menu de Ana Silva" }));
-
-    // Preferência inicial: automático (localStorage vazio).
-    (expect(screen.getByText("Automático")) as any).toBeInTheDocument();
+    openMenu();
 
     fireEvent.click(screen.getByRole("menuitem", { name: /Tema/ }));
+
+    const submenu = screen.getByRole("menu", { name: "Tema" });
+    expect(within(submenu).getByRole("menuitemradio", { name: /Automático/ })).toBeInTheDocument();
+    expect(within(submenu).getByRole("menuitemradio", { name: /Claro/ })).toBeInTheDocument();
+    expect(within(submenu).getByRole("menuitemradio", { name: /Escuro/ })).toBeInTheDocument();
+    expect(
+      within(submenu).getByRole("menuitemradio", { name: /Automático/ }).getAttribute("aria-checked")
+    ).toBe("true");
+
+    fireEvent.click(within(submenu).getByRole("menuitemradio", { name: /Escuro/ }));
+
     await waitFor(() => {
-      (expect(screen.getByText("Escuro")) as any).toBeInTheDocument();
+      expect(window.localStorage.getItem("escalafacil_theme")).toBe("dark");
     });
-    expect(window.localStorage.getItem("escalafacil_theme")).toBe("dark");
+    expect(
+      within(submenu).getByRole("menuitemradio", { name: /Escuro/ }).getAttribute("aria-checked")
+    ).toBe("true");
+    // o menu principal permanece aberto
+    expect(screen.getByRole("menu", { name: "Menu do usuário" })).toBeInTheDocument();
   });
 
-  it("Perfil abre o modal e salva o nome via PUT /api/profiles/me", async () => {
+  it("fecha o submenu de tema junto com o menu", () => {
     renderUserMenu();
-    fireEvent.click(screen.getByRole("button", { name: "Abrir menu de Ana Silva" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Perfil/ }));
+    openMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: /Tema/ }));
+    expect(screen.getByRole("menu", { name: "Tema" })).toBeInTheDocument();
 
-    (expect(screen.getByRole("dialog", { name: "Meu perfil" })) as any).toBeInTheDocument();
-    (expect(screen.getByLabelText("Nome")) as any).toHaveValue("Ana Silva");
-    (expect(screen.getByLabelText("E-mail")) as any).toHaveValue("ana.silva@example.com");
-
-    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana Souza" } });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
-
-    await waitFor(() => {
-      expect(apiPut).toHaveBeenCalledWith("/api/profiles/me", { name: "Ana Souza" });
-    });
-    expect(refreshSession).toHaveBeenCalled();
-    await waitFor(() => {
-      (expect(screen.getByText("Perfil atualizado.")) as any).toBeInTheDocument();
-    });
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("desabilita o salvar com nome vazio", () => {
-    renderUserMenu();
-    fireEvent.click(screen.getByRole("button", { name: "Abrir menu de Ana Silva" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Perfil/ }));
+  it("no sidebar o menu abre para cima, ancorado no avatar", () => {
+    renderUserMenu(vi.fn(), { placement: "sidebar" });
+    openMenu();
 
-    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "   " } });
-    (expect(screen.getByRole("button", { name: "Salvar" })) as any).toBeDisabled();
-    expect(apiPut).not.toHaveBeenCalled();
+    const menu = screen.getByRole("menu", { name: "Menu do usuário" });
+    expect(menu.className).toContain("bottom-full");
+    expect(menu.className).toContain("left-0");
+  });
+
+  it("na barra inferior (mobile) abre como bottom sheet subindo de baixo para cima", () => {
+    renderUserMenu(vi.fn(), { placement: "nav" });
+    openMenu();
+
+    // Sheet portalizado no <body> (igual à opção "Mais"), não popover.
+    const sheet = screen.getByRole("dialog", { name: "Menu do usuário" });
+    expect(sheet.parentElement).toBe(document.body);
+    expect(sheet.className).toContain("ap-more-sheet");
+
+    const panel = within(sheet).getByRole("menu", { name: "Menu do usuário" });
+    expect(panel.parentElement?.className).toContain("ef-sheet");
+    expect(panel.parentElement?.className).toContain("ap-more-sheet-panel");
+    expect(within(sheet).getByRole("button", { name: "Deslizar para fechar" })).toBeInTheDocument();
+
+    // Clicar no backdrop fecha o sheet.
+    fireEvent.click(within(sheet).getByRole("button", { name: "Fechar menu do usuário" }));
+    expect(screen.queryByRole("menu", { name: "Menu do usuário" })).toBeNull();
+  });
+
+  it("no sidebar o gatilho exibe avatar e nome", () => {
+    renderUserMenu(vi.fn(), { placement: "sidebar" });
+    const trigger = screen.getByRole("button", { name: "Abrir menu de Ana Silva" });
+    expect(trigger).toHaveTextContent("AS");
+    expect(trigger).toHaveTextContent("Ana Silva");
   });
 });

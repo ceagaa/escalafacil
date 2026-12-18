@@ -49,6 +49,9 @@ interface ResponsibleOption {
   kind: ResponsibleKind;
 }
 
+/** Vagas oferecem select de 1 a 10 (substitui o campo numérico livre). */
+const VAGAS_OPTIONS = Array.from({ length: 10 }, (_, index) => index + 1);
+
 export default function ShiftEditorModal({
   shiftEditor,
   volunteers,
@@ -68,7 +71,9 @@ export default function ShiftEditorModal({
   const [startTime, setStartTime] = useState(joinTime(currentShift?.start || ""));
   const [endTime, setEndTime] = useState(joinTime(currentShift?.end || ""));
   const [description, setDescription] = useState(currentShift?.description || "");
-  const [vagas, setVagas] = useState<number | string>(currentShift?.vagas || 0);
+  // Vagas: 1 por padrão na criação; na edição, o valor já salvo (0 = sem vagas).
+  const initialVagas = currentShift ? currentShift.vagas || 0 : 1;
+  const [vagas, setVagas] = useState<number | string>(initialVagas);
   const [responsible, setResponsible] = useState(currentShift?.responsible || "");
   const [selectedIds, setSelectedIds] = useState<string[]>(currentShift?.volunteerIds || []);
   const [manualMode, setManualMode] = useState(false);
@@ -78,7 +83,7 @@ export default function ShiftEditorModal({
     startTime !== joinTime(currentShift?.start || "") ||
     endTime !== joinTime(currentShift?.end || "") ||
     description !== (currentShift?.description || "") ||
-    vagas !== (currentShift?.vagas || 0) ||
+    Number(vagas || 0) !== initialVagas ||
     responsible !== (currentShift?.responsible || "") ||
     JSON.stringify(selectedIds) !== JSON.stringify(currentShift?.volunteerIds || []) ||
     manualName !== (currentShift?.manualNames?.[0] || "");
@@ -223,8 +228,16 @@ export default function ShiftEditorModal({
 
   const selectClass = "ef-select";
 
+  const vagasNumber = Number(vagas) || 0;
+  // Valor salvo fora de 1–10 (ex.: turno sem vagas definidas) entra como opção
+  // extra para o select refletir o que está realmente gravado.
+  const vagasSelectOptions =
+    vagasNumber > 0 && !VAGAS_OPTIONS.includes(vagasNumber)
+      ? [vagasNumber, ...VAGAS_OPTIONS]
+      : VAGAS_OPTIONS;
+
   return (
-    <Modal title={isEdit ? "Editar turno" : "Criar turno"} onClose={requestClose} closing={closing}>
+    <Modal title={isEdit ? "Editar turno" : "Criar Escala"} onClose={requestClose} closing={closing}>
       <div className="space-y-4">
         {!isEdit && (
           <div className="grid grid-cols-2 gap-3">
@@ -275,7 +288,7 @@ export default function ShiftEditorModal({
           <input
             value={description}
             onChange={(event) => setDescription(capitalizeFirst(event.target.value))}
-            placeholder="Ex: Guarda Volumes — Entrada principal"
+            placeholder="Ex: Entrada principal, Estacionamento 1, banheiro feminino."
             className="ef-input"
           />
         </label>
@@ -283,14 +296,18 @@ export default function ShiftEditorModal({
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="ef-label">Vagas</span>
-            <input
-              type="number"
-              min="0"
-              value={vagas}
-              onChange={(event) => setVagas(event.target.value)}
-              placeholder="0"
-              className="ef-input"
-            />
+            <select
+              value={String(vagasNumber)}
+              onChange={(event) => setVagas(Number(event.target.value))}
+              className={selectClass}
+            >
+              {vagasNumber === 0 && <option value="0">Sem vagas definidas</option>}
+              {vagasSelectOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
           </label>
           <label className="block">
             <span className="ef-label">Responsável</span>
@@ -408,7 +425,7 @@ export default function ShiftEditorModal({
           Cancelar
         </Button>
         <Button className="flex-1" onClick={handleSave} disabled={!canSave}>
-          {isEdit ? "Salvar alterações" : "Criar turno"}
+          {isEdit ? "Salvar alterações" : "Criar Escala"}
         </Button>
       </div>
     </Modal>

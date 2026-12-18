@@ -410,12 +410,23 @@ describe("Dashboard", () => {
       });
     });
 
-    it("mostra os links públicos com botões de WhatsApp", () => {
+    it("mostra o convite com um único botão de copiar o link (sem WhatsApp)", () => {
       (useAuth as any).mockReturnValue(deptAuth);
       renderDashboard();
-      expect(screen.getByText("Convite para voluntários")).toBeDefined();
+      expect(screen.getByText("Convide os voluntários")).toBeDefined();
       expect(screen.getByRole("heading", { name: "Escala" })).toBeDefined();
-      expect(screen.getAllByText("WhatsApp").length).toBeGreaterThanOrEqual(1);
+      expect(
+        screen.getByRole("button", { name: "Copiar link de cadastro de voluntários" })
+      ).toBeDefined();
+      expect(document.querySelector('a[href*="wa.me"]')).toBeNull();
+    });
+
+    it("'Visualizar escala' navega para a página Escala (/programacao)", () => {
+      (useAuth as any).mockReturnValue(deptAuth);
+      renderDashboard();
+
+      fireEvent.click(screen.getByRole("button", { name: "Visualizar escala" }));
+      expect(mockNavigate).toHaveBeenCalledWith("/programacao");
     });
 
     it("não mostra os atalhos de módulo removidos", () => {

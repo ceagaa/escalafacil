@@ -142,7 +142,7 @@ describe("VolunteersView", () => {
     });
   });
 
-  it("filtra por congregação e por período marcado no cadastro", () => {
+  it("filtra apenas pela busca (nome ou congregação), sem painel de filtros", () => {
     render(
       <VolunteersView
         {...baseProps}
@@ -170,19 +170,45 @@ describe("VolunteersView", () => {
     expect(screen.getByText("Carlos")).toBeDefined();
     expect(screen.getByText("Ana")).toBeDefined();
 
-    fireEvent.click(screen.getByRole("button", { name: /Filtros/ }));
-    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por congregação" }), {
-      target: { value: "Central" },
-    });
+    // Filtro de congregação (e o painel de filtros) foi removido.
+    expect(screen.queryByRole("button", { name: /Filtros/ })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Filtrar por congregação" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Filtrar por período" })).toBeNull();
+
+    // Busca por congregação.
+    fireEvent.change(screen.getByLabelText("Buscar voluntário"), { target: { value: "Central" } });
     expect(screen.queryByText("Carlos")).toBeNull();
     expect(screen.getByText("Ana")).toBeDefined();
 
-    fireEvent.click(screen.getByText("Limpar filtros"));
-    expect(screen.getByText("Carlos")).toBeDefined();
+    // Busca por nome (ignora acento e caixa).
+    fireEvent.change(screen.getByLabelText("Buscar voluntário"), { target: { value: "carlos" } });
+    expect(screen.getAllByText("Carlos").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Ana")).toBeNull();
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por período" }), {
-      target: { value: "sexta-manha" },
-    });
+    fireEvent.change(screen.getByLabelText("Buscar voluntário"), { target: { value: "" } });
+    expect(screen.getAllByText("Carlos").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Ana").length).toBeGreaterThan(0);
+  });
+
+  it("sugere nomes e congregações cadastrados enquanto digita", () => {
+    render(
+      <VolunteersView
+        {...baseProps}
+        volunteers={[
+          { id: "v-1", name: "Carlos", congregation: "Bancários", phone: "", active: true },
+          { id: "v-2", name: "Ana", congregation: "Central", phone: "", active: true },
+        ]}
+      />
+    );
+
+    const input = screen.getByLabelText("Buscar voluntário") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "ban" } });
+
+    const listbox = screen.getByRole("listbox", { name: "Sugestões de busca" });
+    expect(within(listbox).getByRole("option", { name: "Bancários" })).toBeInTheDocument();
+
+    fireEvent.click(within(listbox).getByRole("option", { name: "Bancários" }));
+    expect(input.value).toBe("Bancários");
     expect(screen.getByText("Carlos")).toBeDefined();
     expect(screen.queryByText("Ana")).toBeNull();
   });

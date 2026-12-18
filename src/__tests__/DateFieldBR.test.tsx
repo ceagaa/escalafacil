@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import DateFieldBR from "../components/DateFieldBR";
@@ -64,14 +64,43 @@ describe("DateFieldBR", () => {
     expect(screen.getByRole("alert").textContent).toContain("Data inválida");
   });
 
-  it("abre o seletor nativo de calendário pelo botão", () => {
-    const showPicker = vi.fn();
+  it("abre o calendário próprio pelo botão (funciona no mobile)", () => {
     render(<Controlled />);
-    const hidden = document.querySelector('input[type="date"]') as HTMLInputElement;
-    hidden.showPicker = showPicker;
 
+    expect(screen.queryByRole("dialog", { name: "Calendário" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Abrir calendário" }));
-    expect(showPicker).toHaveBeenCalled();
+
+    const dialog = screen.getByRole("dialog", { name: "Calendário" });
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mês anterior" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Próximo mês" })).toBeInTheDocument();
+  });
+
+  it("seleciona um dia, grava o ISO e fecha o calendário", () => {
+    render(<Controlled initial="2027-07-23" />);
+    fireEvent.click(screen.getByRole("button", { name: "Abrir calendário" }));
+
+    const input = screen.getByLabelText("Data do Evento") as HTMLInputElement;
+    const dayButton = screen.getByRole("button", { name: "25 de Julho de 2027" });
+    fireEvent.click(dayButton);
+
+    expect(input.value).toBe("25/07/2027");
+    expect(screen.queryByRole("dialog", { name: "Calendário" })).toBeNull();
+  });
+
+  it("navega entre meses e fecha com Escape", () => {
+    render(<Controlled initial="2027-07-23" />);
+    fireEvent.click(screen.getByRole("button", { name: "Abrir calendário" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Próximo mês" }));
+    expect(document.body).toHaveTextContent("Agosto de 2027");
+
+    fireEvent.click(screen.getByRole("button", { name: "Mês anterior" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mês anterior" }));
+    expect(document.body).toHaveTextContent("Junho de 2027");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Calendário" })).toBeNull();
   });
 });
 

@@ -60,7 +60,9 @@ export default function ActiveContextBar() {
         aria-label="Abrir contexto do evento"
         className="inline-flex max-w-full items-center gap-1 text-left text-[13px] leading-5 text-[var(--ef-text-2)] transition hover:text-[var(--ef-text)] duration-state-change"
       >
-        <span className="min-w-0 truncate">
+        {/* Nome completo do evento: quebra a linha em vez de truncar com
+            reticências (tela inicial e tela Escala). */}
+        <span className="min-w-0 break-words">
           {eventLabel}
           {departmentName && (
             <>

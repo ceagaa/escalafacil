@@ -429,7 +429,7 @@ export default function EventSelector() {
           disabled={loading}
           className="ef-btn ef-btn-primary flex-1 disabled:opacity-50"
         >
-          {loading ? "Criando..." : "Criar e Selecionar"}
+          {loading ? "Criando..." : "Criar Evento"}
         </button>
       </div>
     </form>
@@ -437,13 +437,6 @@ export default function EventSelector() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="text-center">
-        <h1 className="ef-h1">Bem-vindo ao EscalaFácil</h1>
-        <p className="ef-lead mt-2">
-          Selecione um evento existente ou crie um novo para começar.
-        </p>
-      </div>
-
       {deleteError && (
         <div role="alert" className="ef-alert ef-alert-danger">
           {deleteError}
@@ -461,8 +454,8 @@ export default function EventSelector() {
             <i className="fi fi-rr-calendar text-xl" />
           </div>
           <div>
-            <h2 className="ef-h2">Meus Eventos</h2>
-            <p className="text-sm text-[var(--ef-muted)]">Escolha um evento para continuar.</p>
+            <h1 className="ef-h2">Eventos Disponíveis</h1>
+            <p className="text-sm text-[var(--ef-muted)]">Escolha ou crie um evento para continuar.</p>
           </div>
         </div>
 
@@ -530,7 +523,7 @@ export default function EventSelector() {
                     <i className="fi fi-rr-calendar text-lg text-[var(--ef-accent-strong)]" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold text-[var(--ef-text)]">{formatEventoNome(evento)}</p>
+                    <p className="break-words text-[15px] font-semibold text-[var(--ef-text)]">{formatEventoNome(evento)}</p>
                     {formatEventoDate(evento) && (
                       <p className="mt-0.5 text-xs text-[var(--ef-muted)]">
                         <i className="fi fi-rr-calendar mr-1 text-[10px]" />
@@ -591,7 +584,7 @@ export default function EventSelector() {
 
       {createModal && (
         <div className={`ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4${createDismiss.closing ? " is-closing" : ""}`}>
-          <div className={`ef-modal-panel w-full max-w-lg p-6${createDismiss.closing ? " is-closing" : ""}`}>
+          <div className={`ef-modal-panel max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto p-6${createDismiss.closing ? " is-closing" : ""}`}>
             <div className="flex items-center justify-between">
               <h3 className="ef-h2">Criar Evento</h3>
               <button
@@ -610,7 +603,7 @@ export default function EventSelector() {
 
       {editModal && (
         <div className={`ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4${editDismiss.closing ? " is-closing" : ""}`}>
-          <div className={`ef-modal-panel w-full max-w-lg p-6${editDismiss.closing ? " is-closing" : ""}`}>
+          <div className={`ef-modal-panel max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto p-6${editDismiss.closing ? " is-closing" : ""}`}>
             <div className="flex items-center justify-between">
               <h3 className="ef-h2">Editar Evento</h3>
               <button

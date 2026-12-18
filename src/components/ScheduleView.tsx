@@ -140,7 +140,7 @@ export default function ScheduleView({
     [dayCards, effectiveDay, volunteers, departmentName]
   );
 
-  // Link público da escala (mesmo endereço compartilhado no Dashboard/Configurações).
+  // Link público da escala (mesmo endereço compartilhado no Dashboard e na conta).
   const scaleLink = departmentSlug
     ? `${window.location.origin}/${departmentSlug}/escala`
     : "";
@@ -163,12 +163,13 @@ export default function ScheduleView({
   }
 
   return (
-    <div className="ap-schedule-view mx-auto w-full max-w-3xl pb-20 md:pb-4">
+    <div className="ap-schedule-view mx-auto w-full max-w-3xl pb-[calc(10rem_+_env(safe-area-inset-bottom))] md:pb-4">
       {/*
         Ações rápidas — referência "Bottom Action Bar":
-        fixa acima da navegação no mobile, linha alinhada à direita no desktop.
+        fixa acima da navegação no mobile (com folga e safe-area, para não
+        encostar no menu do rodapé), linha alinhada à direita no desktop.
       */}
-      <div className="fixed inset-x-0 bottom-[72px] z-10 px-4 pb-2 md:static md:z-auto md:px-0 md:pb-0">
+      <div className="fixed inset-x-0 bottom-[calc(76px_+_env(safe-area-inset-bottom))] z-10 px-4 pb-2 md:static md:z-auto md:px-0 md:pb-0">
         <div className="mx-auto flex max-w-md gap-2 md:mx-0 md:max-w-none md:justify-end md:gap-3">
           <CopyButton
             value={shareValue}

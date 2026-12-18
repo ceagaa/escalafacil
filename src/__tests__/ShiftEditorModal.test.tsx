@@ -62,10 +62,16 @@ describe("ShiftEditorModal", () => {
         onSave={vi.fn()}
       />
     );
-    expect(screen.getByRole("heading", { name: "Criar turno" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Criar Escala" })).toBeDefined();
     expect(screen.getByLabelText("Início")).toBeDefined();
     expect(screen.getByLabelText("Fim")).toBeDefined();
-    expect(screen.getByPlaceholderText("Ex: Guarda Volumes — Entrada principal")).toBeDefined();
+    expect(screen.getByPlaceholderText("Ex: Entrada principal, Estacionamento 1, banheiro feminino.")).toBeDefined();
+    // Vagas: select com opções de 1 a 10.
+    const vagas = screen.getByLabelText("Vagas") as HTMLSelectElement;
+    expect(vagas.tagName).toBe("SELECT");
+    expect(Array.from(vagas.options).map((option) => option.value)).toEqual([
+      "1", "2", "3", "4", "5", "6", "7", "8", "9", "10",
+    ]);
     // Dia + Período (criação) e Responsável
     expect(screen.getByLabelText("Dia")).toBeDefined();
     expect(screen.getByLabelText("Período")).toBeDefined();
@@ -105,7 +111,7 @@ describe("ShiftEditorModal", () => {
 
     pickTime("Início", "10", "00");
     pickTime("Fim", "11", "00");
-    fireEvent.click(screen.getByRole("button", { name: "Criar turno" }));
+    fireEvent.click(screen.getByRole("button", { name: "Criar Escala" }));
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ blockId: "sab-manha" }));
@@ -142,7 +148,7 @@ describe("ShiftEditorModal", () => {
     fireEvent.change(select, { target: { value: "Carla" } });
     pickTime("Início", "8", "00");
     pickTime("Fim", "9", "30");
-    fireEvent.click(screen.getByRole("button", { name: "Criar turno" }));
+    fireEvent.click(screen.getByRole("button", { name: "Criar Escala" }));
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ responsible: "Carla" }));
@@ -184,7 +190,7 @@ describe("ShiftEditorModal", () => {
     fireEvent.change(screen.getByPlaceholderText("Ex: Irmão Joãozinho"), {
       target: { value: "Irmão Joãozinho" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Criar turno" }));
+    fireEvent.click(screen.getByRole("button", { name: "Criar Escala" }));
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(

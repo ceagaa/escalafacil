@@ -460,14 +460,6 @@ export const navigationItems: NavigationItem[] = [
     iconClass: "fi fi-rr-apps",
     group: "gestao",
   },
-  {
-    path: "/configuracoes",
-    label: "Configurações",
-    iconClass: "fi fi-rr-settings",
-    requiresDepartment: true,
-    coordinatorOnly: true,
-    group: "gestao",
-  },
 ];
 
 export function getResponsibleNames(responsible?: string | null): string[] {

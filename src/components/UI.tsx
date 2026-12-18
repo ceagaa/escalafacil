@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 type ButtonVariant = "primary" | "outline" | "danger" | "dark" | "ghost";
 
@@ -60,7 +61,10 @@ export function Modal({ title, children, onClose, closing = false }: ModalProps)
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  return (
+  // Portal para o <body>: o header usa `backdrop-filter`, que cria contexto de
+  // contenção para elementos `fixed` — sem o portal o modal ficava centralizado
+  // dentro do header (quebrado no mobile) em vez de na viewport.
+  return createPortal(
     <div className={`ef-backdrop fixed inset-0 z-[60] flex items-center justify-center p-4${closing ? " is-closing" : ""}`}>
       <div
         ref={dialogRef}
@@ -83,7 +87,8 @@ export function Modal({ title, children, onClose, closing = false }: ModalProps)
         </div>
         <div className="mt-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

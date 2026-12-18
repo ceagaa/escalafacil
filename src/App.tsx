@@ -50,8 +50,10 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Programacao = lazy(() => import("./pages/Programacao"));
 const Voluntarios = lazy(() => import("./pages/Voluntarios"));
 const MeusDepartamentos = lazy(() => import("./pages/MeusDepartamentos"));
-const Configuracoes = lazy(() => import("./pages/Configuracoes"));
-const Aparencia = lazy(() => import("./pages/Aparencia"));
+const ContaPerfil = lazy(() => import("./pages/conta/Perfil"));
+const ContaSobre = lazy(() => import("./pages/conta/Sobre"));
+const ContaEquipe = lazy(() => import("./pages/conta/Equipe"));
+const ContaRevogarAcesso = lazy(() => import("./pages/conta/RevogarAcesso"));
 const PublicCadastro = lazy(() => import("./pages/PublicCadastro"));
 const PublicEscala = lazy(() => import("./pages/PublicEscala"));
 const PoliticaPrivacidade = lazy(() => import("./pages/PoliticaPrivacidade"));
@@ -127,18 +129,29 @@ const ROUTE_TITLES: Record<string, string> = {
   "/voluntarios": "Voluntários",
   "/meus-departamentos": "Meus departamentos",
   "/departamentos": "Departamentos",
-  "/configuracoes": "Configurações",
-  "/configuracoes/aparencia": "Aparência",
+  "/conta/perfil": "Meu perfil",
+  "/conta/sobre": "Sobre o aplicativo",
+  "/conta/equipe": "Equipe e permissões",
+  "/conta/revogar": "Revogar acesso",
 };
 
 /** Detalhe de subpágina: botão de voltar + subtítulo no header do shell. */
 const ROUTE_DETAIL: Record<string, { back: string; backLabel: string; subtitle: string }> = {
-  "/configuracoes/aparencia": {
-    back: "/configuracoes",
-    backLabel: "Configurações",
-    subtitle: "Preferências de exibição",
-  },
+  "/conta/perfil": { back: "/", backLabel: "Resumo", subtitle: "Dados da sua conta" },
+  "/conta/sobre": { back: "/", backLabel: "Resumo", subtitle: "Versão e apoio ao projeto" },
+  "/conta/equipe": { back: "/", backLabel: "Resumo", subtitle: "Assistentes do departamento" },
+  "/conta/revogar": { back: "/", backLabel: "Resumo", subtitle: "Deixar a coordenação" },
 };
+
+/** Rotas da conta — compartilhadas entre o shell com evento e a tela de eventos. */
+const contaRoutes = (
+  <>
+    <Route path="/conta/perfil" element={<ContaPerfil />} />
+    <Route path="/conta/sobre" element={<ContaSobre />} />
+    <Route path="/conta/equipe" element={<ContaEquipe />} />
+    <Route path="/conta/revogar" element={<ContaRevogarAcesso />} />
+  </>
+);
 
 const NAV_GROUPS: { id: "painel" | "gestao"; label: string }[] = [
   { id: "painel", label: "Painel" },
@@ -218,7 +231,6 @@ function AppLayout() {
         setSchedule(data.schedule);
         setVolunteers(data.volunteers);
         setHasLoadedRemoteData(true);
-        showToast("Dados sincronizados.");
       } catch (error) {
         console.warn("Falha ao buscar dados.", error);
         showToast("Falha ao sincronizar: " + (readErrMessage(error, "verifique a conexão com o servidor")));
@@ -516,6 +528,12 @@ function AppLayout() {
     }
   }
 
+  /** Volta para a tela de escolha de eventos (item "Trocar evento" da conta). */
+  const switchEvent = useCallback(() => {
+    clearEvent();
+    selectDepartment(null);
+  }, [clearEvent, selectDepartment]);
+
   function handleLogout() {
     selectDepartment(null);
     clearEvent();
@@ -546,7 +564,7 @@ function AppLayout() {
   const activeView = location.pathname;
   const routeTitle = ROUTE_TITLES[activeView] || "";
   const routeDetail = ROUTE_DETAIL[activeView];
-  /** Marca o item de navegação também quando a rota atual é filha (ex.: /configuracoes/aparencia). */
+  /** Marca o item de navegação também quando a rota atual é filha de um item. */
   const isNavItemActive = (path: string) =>
     path === "/" ? activeView === "/" : activeView === path || activeView.startsWith(`${path}/`);
 
@@ -573,8 +591,26 @@ function AppLayout() {
       <div className="ap-app min-h-screen">
         <header className="ap-header">
           <div className="w-full px-5 py-4 md:px-8 md:py-5">
-            <div className="flex items-center justify-between">
-              <BrandLogo className="h-9 w-[149px]" />
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                {routeDetail && (
+                  <Link
+                    to={routeDetail.back}
+                    aria-label={`Voltar para ${routeDetail.backLabel}`}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--ef-border)] bg-[var(--ef-tile)] text-[var(--ef-text)] transition-colors hover:bg-[var(--ef-hover)]"
+                  >
+                    <i className="fi fi-rr-arrow-left text-lg" aria-hidden="true" />
+                  </Link>
+                )}
+                {routeDetail ? (
+                  <div className="min-w-0 flex-1">
+                    <h1 className="ef-h2 truncate">{routeTitle}</h1>
+                    <p className="truncate text-xs leading-4 text-[var(--ef-muted)]">{routeDetail.subtitle}</p>
+                  </div>
+                ) : (
+                  <BrandLogo className="h-9 w-[149px]" />
+                )}
+              </div>
               <div className="flex items-center gap-2">
                 {user && <UserMenu user={user} onLogout={handleLogout} />}
               </div>
@@ -583,7 +619,10 @@ function AppLayout() {
         </header>
         <section className="ap-main-content space-y-6 p-4 pt-6 md:p-8">
           <Suspense fallback={<div className="flex items-center justify-center py-12"><p className="text-sm text-[var(--ef-muted)]">Carregando...</p></div>}>
-            <EventSelector />
+            <Routes>
+              {contaRoutes}
+              <Route path="*" element={<EventSelector />} />
+            </Routes>
           </Suspense>
         </section>
       </div>
@@ -629,15 +668,14 @@ function AppLayout() {
         })}
 
         <div className="absolute bottom-5 left-5 right-5">
-          <button
-            type="button"
-            onClick={() => { clearEvent(); selectDepartment(null); }}
-            aria-label="Trocar evento"
-            className="ef-menu-item"
-          >
-            <i className="fi fi-rr-exchange text-base text-[var(--ef-faint)]" aria-hidden="true" />
-            Trocar evento
-          </button>
+          {user && (
+            <UserMenu
+              user={user}
+              onLogout={handleLogout}
+              placement="sidebar"
+              onSwitchEvent={switchEvent}
+            />
+          )}
         </div>
       </aside>
 
@@ -664,11 +702,10 @@ function AppLayout() {
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                {user && <UserMenu user={user} onLogout={handleLogout} />}
-              </div>
             </div>
-            <ActiveContextBar />
+            {/* Sem barra de contexto nas páginas da conta (/conta/*): o título
+                já identifica a opção escolhida, sem carregar o nome do evento. */}
+            {!routeDetail && <ActiveContextBar />}
           </div>
         </header>
 
@@ -682,10 +719,9 @@ function AppLayout() {
                 <>
                   <Route path="/programacao" element={<Programacao activeDay={activeDay} setActiveDay={setActiveDay} dayCards={dayCards} volunteers={volunteers} now={now} onEditShift={handleEditShift} onCreateShift={handleCreateShift} onDeleteShift={handleDeleteShift} onAllocateVolunteers={handleOpenAllocate} departmentName={departmentName} departmentSlug={departmentSlug} eventType={activeEvent?.tipo} dataEvento={activeEvent?.data_evento} />} />
                   <Route path="/voluntarios" element={<Voluntarios volunteers={volunteers} volunteerForm={volunteerForm} setVolunteerForm={setVolunteerForm} onSave={saveVolunteer} onEdit={(v) => setVolunteerForm({ id: v.id, name: capitalizeFirst(v.name), congregation: capitalizeFirst(v.congregation || ""), phone: v.phone || "" })} onDelete={removeVolunteer} onApprove={approveVolunteer} onReject={rejectVolunteer} departmentName={departmentName} />} />
-                  <Route path="/configuracoes" element={<Configuracoes />} />
-                  <Route path="/configuracoes/aparencia" element={<Aparencia />} />
                 </>
               )}
+              {contaRoutes}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
@@ -737,17 +773,7 @@ function AppLayout() {
                 </div>
               );
             })}
-
-            <div className="ef-divider my-2" />
-
-            <button type="button" className="ap-mobile-more-item w-full" onClick={() => { clearEvent(); selectDepartment(null); closeMobileMore(); }}>
-              <i className="fi fi-rr-exchange" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">Trocar evento</span>
-            </button>
-            <button type="button" className="ap-mobile-more-item is-danger w-full" onClick={handleLogout}>
-              <i className="fi fi-rr-sign-out-alt" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">Sair</span>
-            </button>
+            {/* "Sair" saiu daqui: agora fica apenas no menu do avatar. */}
           </div>
         </div>
       )}
@@ -763,6 +789,16 @@ function AppLayout() {
           <i className="fi fi-rr-apps" />
           <span>Mais</span>
         </button>
+        {user && (
+          <div className="flex items-center justify-center">
+            <UserMenu
+              user={user}
+              onLogout={handleLogout}
+              placement="nav"
+              onSwitchEvent={switchEvent}
+            />
+          </div>
+        )}
       </nav>
 
       {shiftEditor && (
