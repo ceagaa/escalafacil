@@ -14,6 +14,7 @@ import { UfCityFields, IdentificacoesFields, maskIdentificacao } from "../compon
 import DateFieldBR from "../components/DateFieldBR";
 import ActionMenu from "../components/ActionMenu";
 import ConfirmModal from "../components/ConfirmModal";
+import { Button, ModalCloseButton, ModalFooter } from "../components/UI";
 import { useModalDismiss } from "../hooks/useModalDismiss";
 import type { Cidade, Estado, Evento, EventoTipo } from "../types";
 
@@ -416,22 +417,14 @@ export default function EventSelector() {
         </div>
       )}
 
-      <div className="!mt-6 flex gap-3">
-        <button
-          type="button"
-          onClick={closeCreateModal}
-          className="ef-btn ef-btn-outline flex-1"
-        >
+      <ModalFooter inForm>
+        <Button variant="outline" className="flex-1" onClick={closeCreateModal}>
           Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={loading}
-          className="ef-btn ef-btn-primary flex-1 disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" className="flex-1 disabled:opacity-50" disabled={loading}>
           {loading ? "Criando..." : "Criar Evento"}
-        </button>
-      </div>
+        </Button>
+      </ModalFooter>
     </form>
   );
 
@@ -587,14 +580,7 @@ export default function EventSelector() {
           <div className={`ef-modal-panel max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto p-6${createDismiss.closing ? " is-closing" : ""}`}>
             <div className="flex items-center justify-between">
               <h3 className="ef-h2">Criar Evento</h3>
-              <button
-                type="button"
-                onClick={closeCreateModal}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ef-muted)] transition hover:bg-[var(--ef-hover)] hover:text-[var(--ef-text)]"
-                aria-label="Fechar"
-              >
-                <i className="fi fi-rr-cross text-sm" />
-              </button>
+              <ModalCloseButton onClose={closeCreateModal} />
             </div>
             <div className="mt-5">{createFormContent}</div>
           </div>
@@ -606,14 +592,7 @@ export default function EventSelector() {
           <div className={`ef-modal-panel max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto p-6${editDismiss.closing ? " is-closing" : ""}`}>
             <div className="flex items-center justify-between">
               <h3 className="ef-h2">Editar Evento</h3>
-              <button
-                type="button"
-                onClick={closeEditModal}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ef-muted)] transition hover:bg-[var(--ef-hover)] hover:text-[var(--ef-text)]"
-                aria-label="Fechar"
-              >
-                <i className="fi fi-rr-cross text-sm" />
-              </button>
+              <ModalCloseButton onClose={closeEditModal} />
             </div>
 
             <form onSubmit={handleEditSubmit} className="mt-5 space-y-4">
@@ -673,22 +652,14 @@ export default function EventSelector() {
                 disabled={editLoading}
               />
 
-              <div className="!mt-6 flex gap-3">
-                <button
-                  type="button"
-                  onClick={closeEditModal}
-                  className="ef-btn ef-btn-outline flex-1"
-                >
+              <ModalFooter inForm>
+                <Button variant="outline" className="flex-1" onClick={closeEditModal}>
                   Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={editLoading}
-                  className="ef-btn ef-btn-primary flex-1 disabled:opacity-50"
-                >
+                </Button>
+                <Button type="submit" className="flex-1 disabled:opacity-50" disabled={editLoading}>
                   {editLoading ? "Salvando..." : "Salvar Alterações"}
-                </button>
-              </div>
+                </Button>
+              </ModalFooter>
             </form>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, type FormEvent } from "react";
-import { Button, Field, Modal } from "./UI";
+import { Button, Field, Modal, ModalFooter } from "./UI";
+import BottomActionBar from "./BottomActionBar";
 import ActionMenu from "./ActionMenu";
 import { WhatsAppIconLink, WhatsAppIcon } from "./WhatsApp";
 import { createWaMeLink, parseAvailability, AVAILABILITY_SLOT_LABELS } from "../utils/helpers";
@@ -296,19 +297,20 @@ export default function VolunteersView({
       </div>
 
       {/* Primeiro voluntário já cadastrado: atalho de cadastro. No mobile ele
-          fica fixo acima do menu do rodapé, com largura total (mesma fórmula
-          da barra da Escala); no desktop volta para a linha do fluxo. */}
+          fica fixo acima do menu do rodapé; no desktop entra na linha do fluxo.
+          Mesma barra e mesmo tamanho do "Nova escala" (BottomActionBar +
+          flex-1 md:flex-none). */}
       {activeVolunteers.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(76px_+_env(safe-area-inset-bottom))] z-10 px-4 pb-2 md:static md:z-auto md:px-0 md:pb-0">
+        <BottomActionBar>
           <button
             type="button"
             onClick={openNewVolunteerModal}
-            className="ef-btn ef-btn-primary w-full"
+            className="ef-btn ef-btn-primary flex-1 md:flex-none"
           >
             <i className="fi fi-rr-plus" aria-hidden="true" />
             Novo voluntário
           </button>
-        </div>
+        </BottomActionBar>
       )}
 
       {/* Lista */}
@@ -494,14 +496,14 @@ export default function VolunteersView({
               value={volunteerForm.phone}
               onChange={(value) => setVolunteerForm({ ...volunteerForm, phone: value })}
             />
-            <div className="!mt-6 flex gap-3">
+            <ModalFooter inForm>
               <Button type="button" variant="outline" className="flex-1" onClick={requestClose}>
                 Cancelar
               </Button>
               <Button type="submit" className="flex-1">
                 {volunteerForm.id ? "Salvar" : "Cadastrar"}
               </Button>
-            </div>
+            </ModalFooter>
           </form>
         </Modal>
       )}

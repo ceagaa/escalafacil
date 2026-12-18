@@ -42,6 +42,43 @@ interface ModalProps {
   closing?: boolean;
 }
 
+interface ModalCloseButtonProps {
+  onClose: () => void;
+  className?: string;
+}
+
+/**
+ * Botão circular de fechar — padrão único do cabeçalho de todo modal/diálogo
+ * (36px, fundo `--ef-hover`, ícone `fi-rr-cross`).
+ */
+export function ModalCloseButton({ onClose, className = "" }: ModalCloseButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label="Fechar"
+      className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--ef-hover)] text-[var(--ef-muted)] transition hover:bg-[var(--ef-tile-highest)] hover:text-[var(--ef-text)] ${className}`.trim()}
+    >
+      <i className="fi fi-rr-cross text-sm" aria-hidden="true" />
+    </button>
+  );
+}
+
+interface ModalFooterProps {
+  /** Dentro de `form.space-y-4` o margin é sobrescrito (`!mt-6`, ver §5 do STYLE_GUIDE). */
+  inForm?: boolean;
+  /** Botões: cancelar/fechar à esquerda (flex-1), confirmar/destrutivo à direita. */
+  children: ReactNode;
+}
+
+/**
+ * Rodapé canônico de modal/form: `mt-6 flex gap-3` com pares
+ * `ef-btn-outline flex-1` + `ef-btn-primary flex-1` (48px, pill).
+ */
+export function ModalFooter({ inForm = false, children }: ModalFooterProps) {
+  return <div className={`${inForm ? "!mt-6" : "mt-6"} flex gap-3`}>{children}</div>;
+}
+
 export function Modal({ title, children, onClose, closing = false }: ModalProps) {
   const titleId = useRef(`modal-title-${Math.random().toString(36).slice(2, 8)}`).current;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -76,14 +113,7 @@ export function Modal({ title, children, onClose, closing = false }: ModalProps)
       >
         <div className="flex items-center justify-between gap-4">
           <h3 id={titleId} className="ef-h2">{title}</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar"
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--ef-hover)] text-[var(--ef-muted)] transition hover:text-[var(--ef-text)]"
-          >
-            <i className="fi fi-rr-cross text-sm" aria-hidden="true" />
-          </button>
+          <ModalCloseButton onClose={onClose} />
         </div>
         <div className="mt-4">{children}</div>
       </div>

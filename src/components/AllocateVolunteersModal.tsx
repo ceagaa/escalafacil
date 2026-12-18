@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
-import { Modal, Button } from "./UI";
+import { Modal, Button, ModalFooter } from "./UI";
 import { getAvailabilitySlotId, parseAvailability } from "../utils/helpers";
 import { useModalDismiss } from "../hooks/useModalDismiss";
 import type { ScheduleBlock, Shift, Volunteer } from "../types";
@@ -126,11 +126,11 @@ export default function AllocateVolunteersModal({
           )}
         </div>
 
-        <div className="mt-6 flex gap-3">
+        <ModalFooter>
           <Button variant="outline" className="flex-1" onClick={requestClose}>
             Fechar
           </Button>
-        </div>
+        </ModalFooter>
       </div>
     </Modal>
   );

@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { Modal, Button } from "./UI";
+import { Modal, Button, ModalFooter } from "./UI";
 import TimeSelect from "./TimeSelect";
 import { getAvailabilitySlotId, parseAvailability } from "../utils/helpers";
 import { eventDayDateLabel } from "../utils/date";
@@ -420,14 +420,14 @@ export default function ShiftEditorModal({
         )}
       </div>
 
-      <div className="mt-6 flex gap-3">
+      <ModalFooter>
         <Button variant="outline" className="flex-1" onClick={requestClose}>
           Cancelar
         </Button>
         <Button className="flex-1" onClick={handleSave} disabled={!canSave}>
           {isEdit ? "Salvar alterações" : "Criar Escala"}
         </Button>
-      </div>
+      </ModalFooter>
     </Modal>
   );
 }

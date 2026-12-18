@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Button, ModalFooter } from "./UI";
 import { useModalDismiss } from "../hooks/useModalDismiss";
 
 interface ConfirmModalProps {
@@ -69,25 +70,19 @@ export default function ConfirmModal({
             />
           </label>
         )}
-        <div className="mt-6 flex gap-3">
-          <button
-            type="button"
-            onClick={() => void dismiss(onCancel)}
-            className="ef-btn ef-btn-outline flex-1"
-          >
+        <ModalFooter>
+          <Button variant="outline" className="flex-1" onClick={() => void dismiss(onCancel)}>
             {cancelLabel}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant={danger ? "danger" : "primary"}
+            className="flex-1 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => void dismiss(onConfirm)}
             disabled={!confirmationMatches}
-            className={`ef-btn flex-1 disabled:cursor-not-allowed disabled:opacity-50 ${
-              danger ? "ef-btn-danger" : "ef-btn-primary"
-            }`}
           >
             {confirmLabel}
-          </button>
-        </div>
+          </Button>
+        </ModalFooter>
       </div>
     </div>
   );

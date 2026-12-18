@@ -7,6 +7,7 @@ import {
   buildDaySummary,
 } from "../utils/helpers";
 import { LiveNowBadge } from "./UI";
+import BottomActionBar from "./BottomActionBar";
 import CopyButton from "./CopyButton";
 import ActionMenu from "./ActionMenu";
 import { WhatsAppIconLink, ResponsibleNames } from "./WhatsApp";
@@ -165,33 +166,31 @@ export default function ScheduleView({
   return (
     <div className="ap-schedule-view mx-auto w-full max-w-3xl pb-[calc(10rem_+_env(safe-area-inset-bottom))] md:pb-4">
       {/*
-        Ações rápidas — referência "Bottom Action Bar":
+        Ações rápidas — referência "Bottom Action Bar" (BottomActionBar):
         fixa acima da navegação no mobile (com folga e safe-area, para não
         encostar no menu do rodapé), linha alinhada à direita no desktop.
       */}
-      <div className="fixed inset-x-0 bottom-[calc(76px_+_env(safe-area-inset-bottom))] z-10 px-4 pb-2 md:static md:z-auto md:px-0 md:pb-0">
-        <div className="mx-auto flex max-w-md gap-2 md:mx-0 md:max-w-none md:justify-end md:gap-3">
-          <CopyButton
-            value={shareValue}
-            label="Compartilhar"
-            copiedLabel={scaleLink ? "Link da escala copiado!" : "Resumo copiado!"}
-            ariaLabel={
-              scaleLink
-                ? "Copiar link da escala pública"
-                : "Copiar resumo do dia para compartilhar"
-            }
-            className="ef-btn ef-btn-secondary flex-1 md:flex-none"
-          />
-          <button
-            type="button"
-            onClick={handleNewShift}
-            className="ef-btn ef-btn-primary flex-1 md:flex-none"
-          >
-            <i className="fi fi-rr-plus" aria-hidden="true" />
-            Nova escala
-          </button>
-        </div>
-      </div>
+      <BottomActionBar>
+        <CopyButton
+          value={shareValue}
+          label="Compartilhar"
+          copiedLabel={scaleLink ? "Link da escala copiado!" : "Resumo copiado!"}
+          ariaLabel={
+            scaleLink
+              ? "Copiar link da escala pública"
+              : "Copiar resumo do dia para compartilhar"
+          }
+          className="ef-btn ef-btn-secondary flex-1 md:flex-none"
+        />
+        <button
+          type="button"
+          onClick={handleNewShift}
+          className="ef-btn ef-btn-primary flex-1 md:flex-none"
+        >
+          <i className="fi fi-rr-plus" aria-hidden="true" />
+          Nova escala
+        </button>
+      </BottomActionBar>
 
       {/* Seletor de dia — pílulas em grade de 3 colunas (role=tablist) */}
       {!isSingleDay ? (

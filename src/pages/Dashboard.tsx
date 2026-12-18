@@ -14,6 +14,9 @@ import { formatEventoNome, formatEventoDate } from "../utils/helpers";
 import { capitalizeFirst } from "../utils/text";
 import ConfirmModal from "../components/ConfirmModal";
 import { useModalDismiss } from "../hooks/useModalDismiss";
+import { Button, ModalFooter } from "../components/UI";
+import StatCard from "../components/StatCard";
+import ActionCard from "../components/ActionCard";
 import CopyButton from "../components/CopyButton";
 import { Skeleton, SkeletonStat } from "../components/Skeleton";
 import {
@@ -703,19 +706,23 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
                 autoFocus
                 onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter" && newDeptName.trim()) handleCreateDepartment(); }}
               />
-              <div className="mt-6 flex gap-3">
-                <button type="button" onClick={closeNewDeptModal} disabled={creatingDept} className="ef-btn ef-btn-outline flex-1 disabled:opacity-50">
+              <ModalFooter>
+                <Button
+                  variant="outline"
+                  className="flex-1 disabled:opacity-50"
+                  onClick={closeNewDeptModal}
+                  disabled={creatingDept}
+                >
                   Cancelar
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  className="flex-1 disabled:cursor-not-allowed disabled:opacity-40"
                   onClick={handleCreateDepartment}
                   disabled={!newDeptName.trim() || creatingDept}
-                  className="ef-btn ef-btn-primary flex-1 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {creatingDept ? "Criando..." : "Criar e Assumir"}
-                </button>
-              </div>
+                </Button>
+              </ModalFooter>
             </div>
           </div>
         )}
@@ -738,52 +745,31 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
           </>
         ) : (
           <>
-            <button
-              type="button"
+            <StatCard
+              label="Voluntários"
+              iconClass="fi fi-rr-users"
+              value={deptStats?.volunteers ?? "—"}
+              caption="ativos"
+              ariaLabel="Ver voluntários do departamento"
               onClick={() => navigate("/voluntarios")}
-              aria-label="Ver voluntários do departamento"
-              className="ef-card ef-card-hover flex flex-col gap-2 p-4 text-left"
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span className="ef-eyebrow">Voluntários</span>
-                <i className="fi fi-rr-users text-[18px] text-[var(--ef-accent-strong)]" aria-hidden="true" />
-              </span>
-              <span className="flex flex-wrap items-baseline gap-1">
-                <span className="text-[28px] font-bold leading-[34px] tracking-[-0.4px] text-[var(--ef-text)] tabular-nums">
-                  {deptStats?.volunteers ?? "—"}
-                </span>
-                <span className="text-xs leading-4 text-[var(--ef-muted)]">ativos</span>
-              </span>
-            </button>
+            />
 
-            <button
-              type="button"
-              onClick={() => navigate("/programacao")}
-              aria-label="Ver turnos da escala"
-              className="ef-card ef-card-hover flex flex-col gap-2 p-4 text-left"
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span className="ef-eyebrow">Turnos</span>
-                <i className="fi fi-rr-calendar-check text-[18px] text-success" aria-hidden="true" />
-              </span>
-              <span className="flex flex-wrap items-baseline gap-1">
-                {coverage && coverage.shiftsTotal > 0 ? (
-                  <>
-                    <span className="text-[28px] font-bold leading-[34px] tracking-[-0.4px] text-[var(--ef-text)] tabular-nums">
-                      {coverage.shiftsFilled}/{coverage.shiftsTotal}
-                    </span>
-                    <span className="text-xs leading-4 text-success">preenchidos</span>
-                  </>
+            <StatCard
+              label="Turnos"
+              iconClass="fi fi-rr-calendar-check"
+              iconClassName="text-success"
+              value={
+                coverage && coverage.shiftsTotal > 0 ? (
+                  <>{coverage.shiftsFilled}/{coverage.shiftsTotal}</>
                 ) : (
-                  <>
-                    <span className="text-[28px] font-bold leading-[34px] tracking-[-0.4px] text-[var(--ef-text)] tabular-nums">
-                      {deptStats?.shifts ?? "—"}
-                    </span>
-                    <span className="text-xs leading-4 text-[var(--ef-muted)]">na escala</span>
-                  </>
-                )}
-              </span>
-            </button>
+                  <>{deptStats?.shifts ?? "—"}</>
+                )
+              }
+              caption={coverage && coverage.shiftsTotal > 0 ? "preenchidos" : "na escala"}
+              captionClassName={coverage && coverage.shiftsTotal > 0 ? "text-success" : "text-[var(--ef-muted)]"}
+              ariaLabel="Ver turnos da escala"
+              onClick={() => navigate("/programacao")}
+            />
           </>
         )}
       </section>
@@ -877,16 +863,11 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
         </h2>
 
         <div className="grid gap-3 md:grid-cols-2">
-          <article className="ef-card ef-card-action p-4">
-            <div className="flex items-start gap-3">
-              <div className="ef-icon-tile">
-                <i className="fi fi-rr-user-add text-lg" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="ef-h3">Convide os voluntários</h3>
-                <p className="ef-meta mt-1">Envie o link para que os voluntários se cadastrem e informem sua disponibilidade.</p>
-              </div>
-            </div>
+          <ActionCard
+            iconClass="fi fi-rr-user-add"
+            title="Convide os voluntários"
+            description="Envie o link para que os voluntários se cadastrem e informem sua disponibilidade."
+          >
             {/* Um único botão: copia o link de cadastro (sem botão do WhatsApp). */}
             <CopyButton
               value={signupLink}
@@ -896,37 +877,31 @@ export default function Dashboard({ forcePicker = false }: DashboardProps) {
               className="ef-btn ef-btn-44 ef-btn-secondary w-full"
               iconClass="fi fi-rr-link"
             />
-          </article>
+          </ActionCard>
 
-          <article className="ef-card ef-card-action p-4">
-            <div className="flex items-start gap-3">
-              <div className="ef-icon-tile !bg-[var(--ef-tile-high)] !text-[var(--ef-accent-strong)]">
-                <i className="fi fi-rr-calendar text-lg" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="ef-h3">Escala</h3>
-                <p className="ef-meta mt-1">Compartilhe o link para que todos consultem os turnos e horários no dia do evento.</p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-2">
-              <CopyButton
-                value={scaleLink}
-                label="Compartilhar escala"
-                copiedLabel="Link da escala copiado!"
-                ariaLabel="Copiar link da escala"
-                className="ef-btn ef-btn-44 bg-[var(--ef-secondary-container)] text-[var(--ef-on-secondary-container)]"
-                iconClass="fi fi-rr-share"
-              />
-              <button
-                type="button"
-                onClick={() => navigate("/programacao")}
-                className="ef-btn ef-btn-44 ef-btn-secondary"
-              >
-                <i className="fi fi-rr-eye" aria-hidden="true" />
-                Visualizar escala
-              </button>
-            </div>
-          </article>
+          <ActionCard
+            iconClass="fi fi-rr-calendar"
+            iconClassName="!bg-[var(--ef-tile-high)] !text-[var(--ef-accent-strong)]"
+            title="Escala"
+            description="Compartilhe o link para que todos consultem os turnos e horários no dia do evento."
+          >
+            <CopyButton
+              value={scaleLink}
+              label="Compartilhar escala"
+              copiedLabel="Link da escala copiado!"
+              ariaLabel="Copiar link da escala"
+              className="ef-btn ef-btn-44 bg-[var(--ef-secondary-container)] text-[var(--ef-on-secondary-container)]"
+              iconClass="fi fi-rr-share"
+            />
+            <button
+              type="button"
+              onClick={() => navigate("/programacao")}
+              className="ef-btn ef-btn-44 ef-btn-secondary"
+            >
+              <i className="fi fi-rr-eye" aria-hidden="true" />
+              Visualizar escala
+            </button>
+          </ActionCard>
         </div>
       </section>
 
