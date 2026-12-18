@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.3.2";
+export const APP_VERSION = "2.1.12";
 
 /** Página "Sobre o aplicativo" — versão e descrição do projeto. */
 export default function ContaSobre() {

@@ -90,7 +90,7 @@ describe("ContaSobre", () => {
   it("exibe a versão do aplicativo", () => {
     renderPage(<ContaSobre />);
     expect(screen.getByText("Versão do aplicativo")).toBeInTheDocument();
-    expect(screen.getByText("1.3.2")).toBeInTheDocument();
+    expect(screen.getByText("2.1.12")).toBeInTheDocument();
   });
 });
 
